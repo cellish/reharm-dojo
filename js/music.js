@@ -11,41 +11,19 @@ function rootPc(name){
   return (_rpcCache[name]=mod(p));
 }
 
-// Chord qualities. The names, aliases and parsing come from the shared core (vendor/dojo-shared/core:
-// chord.js and data/chord-qualities.js); every id below is an id of the core's table, so saved chords stay readable.
-// show = the display form of the core's table (D02: B♭7, m7(♭5), 7(♯9)).
-// ct = chord tones, tn = available tensions, av = avoid: still this app's own table (moves to the core in stage 4a).
-const Q_ROLES = {
-  "":     {ct:{0:"R",4:"3",7:"5"},            tn:{2:"9",6:"#11",9:"6",11:"M7"},      av:{5:"11"}},
-  maj7:   {ct:{0:"R",4:"3",7:"5",11:"M7"},    tn:{2:"9",6:"#11",9:"13"},              av:{5:"11"}},
-  "6":    {ct:{0:"R",4:"3",7:"5",9:"6"},      tn:{2:"9",6:"#11",11:"M7"},             av:{5:"11"}},
-  "7":    {ct:{0:"R",4:"3",7:"5",10:"♭7"},    tn:{2:"9",1:"♭9",3:"#9",6:"#11",9:"13",8:"♭13"}, av:{5:"11"}},
-  "7sus4":{ct:{0:"R",5:"4",7:"5",10:"♭7"},    tn:{2:"9",9:"13",1:"♭9",8:"♭13"},       av:{4:"3"}},
-  "7b9":  {ct:{0:"R",4:"3",7:"5",10:"♭7",1:"♭9"}, tn:{3:"#9",8:"♭13",9:"13",6:"#11"}, av:{5:"11"}},
-  m:      {ct:{0:"R",3:"♭3",7:"5"},           tn:{2:"9",5:"11",10:"♭7",9:"6"},        av:{8:"♭13"}},
-  m7:     {ct:{0:"R",3:"♭3",7:"5",10:"♭7"},   tn:{2:"9",5:"11",9:"13"},               av:{8:"♭13",1:"♭9"}},
-  m6:     {ct:{0:"R",3:"♭3",7:"5",9:"6"},     tn:{2:"9",5:"11",11:"M7"},              av:{8:"♭13"}},
-  mM7:    {ct:{0:"R",3:"♭3",7:"5",11:"M7"},   tn:{2:"9",5:"11",9:"13"},               av:{8:"♭13"}},
-  m7b5:   {ct:{0:"R",3:"♭3",6:"♭5",10:"♭7"},  tn:{2:"9",5:"11",8:"♭13"},              av:{1:"♭9"}},
-  dim7:   {ct:{0:"R",3:"♭3",6:"♭5",9:"°7"},   tn:{2:"T",5:"T",8:"T",11:"T"},           av:{}},
-  // the diminished triad (D01: a bare "dim" since core 0.6.0). No tensions or avoids are listed yet (PLAN, open questions)
-  dim:    {ct:{0:"R",3:"♭3",6:"♭5"},          tn:{},                                  av:{}},
-  add9:   {ct:{0:"R",4:"3",7:"5",2:"9"},      tn:{6:"#11",9:"6",11:"M7"},             av:{5:"11"}},
-  maj9:   {ct:{0:"R",4:"3",7:"5",11:"M7",2:"9"}, tn:{6:"#11",9:"13"},                 av:{5:"11"}},
-  sus4:   {ct:{0:"R",5:"4",7:"5"},            tn:{2:"9",9:"6",10:"♭7"},               av:{4:"3"}},
-  aug:    {ct:{0:"R",4:"3",8:"#5"},           tn:{2:"9",6:"#11",10:"♭7",11:"M7"},     av:{}},
-  m9:     {ct:{0:"R",3:"♭3",7:"5",10:"♭7",2:"9"}, tn:{5:"11",9:"13"},                 av:{8:"♭13"}},
-  "9":    {ct:{0:"R",4:"3",7:"5",10:"♭7",2:"9"},  tn:{6:"#11",9:"13"},                av:{5:"11"}},
-  "13":   {ct:{0:"R",4:"3",7:"5",10:"♭7",9:"13"}, tn:{2:"9",6:"#11"},                 av:{5:"11"}},
-  "7#9":  {ct:{0:"R",4:"3",7:"5",10:"♭7",3:"#9"}, tn:{1:"♭9",8:"♭13",6:"#11",9:"13"}, av:{5:"11"}},
-  "7b13": {ct:{0:"R",4:"3",7:"5",10:"♭7",8:"♭13"}, tn:{1:"♭9",3:"#9",2:"9",6:"#11"},  av:{5:"11"}},
-  "7#5":  {ct:{0:"R",4:"3",8:"#5",10:"♭7"},   tn:{2:"9",1:"♭9",3:"#9",6:"#11"},        av:{5:"11"}}
-};
-// the shape the rest of the app reads: Q[id] = {show, ct, tn, av}
-const Q = Object.fromEntries(Object.entries(Q_ROLES).map(([id, r]) => {
+// Chord qualities. Everything about them comes from the shared core (vendor/dojo-shared/core: chord.js and
+// data/chord-qualities.js): names, aliases, parsing, the display form (D02: B♭7, m7(♭5), 7(♯9)) and, since
+// core 0.7.0, the chord tones, available tensions and avoids with their degree names.
+// This app uses the qualities listed here, in this order; saved chords keep the core's ids.
+// The core's other qualities (7alt, 69 and so on) are "chords this app cannot use".
+// dim is the diminished triad (D01: a bare "dim" since core 0.6.0); it has no tensions or avoids yet (PLAN, open questions).
+const Q_IDS = ["", "maj7", "6", "7", "7sus4", "7b9", "m", "m7", "m6", "mM7", "m7b5", "dim7", "dim",
+  "add9", "maj9", "sus4", "aug", "m9", "9", "13", "7#9", "7b13", "7#5"];
+// the shape the rest of the app reads: Q[id] = {show, ct, tn, av} (ct = chord tones, tn = tensions, av = avoid)
+const Q = Object.fromEntries(Q_IDS.map(id => {
   const t = DojoCore.chordQuality(id);
-  if(!t) throw new Error(`chord quality ${JSON.stringify(id)} is not in the core's table`);
-  return [id, {show:t.display, ...r}];
+  if(!t || !t.tensions) throw new Error(`chord quality ${JSON.stringify(id)} has no roles in the core's table`);
+  return [id, {show:t.display, ct:t.toneNames, tn:t.tensions, av:t.avoid}];
 }));
 const KIND_TEXT = {ct:"和声音", tn:"テンション", av:"アボイド", nc:"非和声音", un:"階名"};
 const KIND_NOTE = {
