@@ -5,13 +5,16 @@ const SOLF={0:"ド",1:"ド♯",2:"レ",3:"ミ♭",4:"ミ",5:"ファ",6:"ファ�
 const SOLF_LA={0:"ラ",1:"シ♭",2:"シ",3:"ド",4:"ド♯",5:"レ",6:"レ♯",7:"ミ",8:"ファ",9:"ファ♯",10:"ソ",11:"ソ♯"};
 // the syllable of a note in key K (from keyAt): the one place that turns a pitch into ド・レ・ミ
 const solf = (midi, K) => (K && K.minor && state.laMinor ? SOLF_LA : SOLF)[mod(midi-(K ? K.pc : 0))];
+// The role of a note against a chord (chord tone, tension, avoid, non-chord tone, with its degree name) is the
+// shared core's roleOf, which reads the core's table. The chord and the note go in as written in the C frame:
+// the core does not look at the key. With no chord, the note's syllable in the key is this app's own.
+const _coreChord=Object.create(null), _corePitch=[];
 function roleOf(chord, midi, K){
   if(!chord || !chord.root) return {kind:"un", label:solf(midi, K)};
-  const iv = mod(midi - rootPc(chord.root)); const q=Q[chord.q];
-  if(iv in q.ct) return {kind:"ct", label:q.ct[iv]};
-  if(iv in q.tn) return {kind:"tn", label:q.tn[iv]};
-  if(iv in q.av) return {kind:"av", label:q.av[iv]};
-  return {kind:"nc", label:FALLBACK[iv]};
+  const id=chord.root+"|"+chord.q;
+  const c=_coreChord[id] || (_coreChord[id]={root:DojoCore.parsePitchClass(chord.root), quality:chord.q, bass:null});
+  const r=DojoCore.roleOf(_corePitch[midi] || (_corePitch[midi]=DojoCore.fromMidi(midi)), c);
+  return {kind:r.kind, label:r.label};
 }
 // A "unit" is one chord cell: {s: start beat, l: length in beats, root, q, tech}
 // A note is structural ("strong") in a span when it starts the span, falls on a strong beat of the bar

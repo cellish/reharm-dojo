@@ -47,7 +47,6 @@ const Q = Object.fromEntries(Object.entries(Q_ROLES).map(([id, r]) => {
   if(!t) throw new Error(`chord quality ${JSON.stringify(id)} is not in the core's table`);
   return [id, {show:t.display, ...r}];
 }));
-const FALLBACK = {0:"R",1:"♭9",2:"9",3:"#9",4:"3",5:"11",6:"#11",7:"5",8:"♭13",9:"13",10:"♭7",11:"M7"};
 const KIND_TEXT = {ct:"和声音", tn:"テンション", av:"アボイド", nc:"非和声音", un:"階名"};
 const KIND_NOTE = {
   ct:"安定して響く", tn:"色彩を加える音",
