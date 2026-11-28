@@ -50,8 +50,8 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 | ファイル | 中身 |
 |---|---|
 | `js/songs.js` | 収録曲 `SONGS`。旋律は小節ごとの文字列、コードは小節線で区切った文字列。コースのデータ：お題 `COURSES`（曲 → 入門 `basic`・ジャンル・伴奏付け `harm`）、ジャンルの土台 `BASIC_FOUNDATION`、完成例 `COURSE_FINALS`。 |
-| `js/music.js` | 音名、コードの種類 `Q`（名前と表示は書法コアの種類表、和声音・テンション・アボイドは `Q_ROLES`）、コード名の読み取り `parseChord`（書法コアの `parseChord` の包み）、移調（`xp`、`setKey`、`sym`、`droot`、`dnote`）。 |
-| `js/theory.js` | 旋律とコードの判定（`roleOf`、`rolesFor`、`verdict`、`isStrong`）、調と機能（`keyAt`、`analyze`）、提案（`techniques`、`harmSuggest`）。 |
+| `js/music.js` | 音名、コードの種類 `Q`（使う種類の id は `Q_IDS`。名前・表示・和声音・テンション・アボイドは書法コアの種類表）、コード名の読み取り `parseChord`（書法コアの `parseChord` の包み）、移調（`xp`、`setKey`、`sym`、`droot`、`dnote`）。 |
+| `js/theory.js` | 旋律とコードの判定（`roleOf`＝書法コアの `roleOf` の包み。コードの無い所の階名だけ独自、`rolesFor`、`verdict`、`isStrong`）、調と機能（`keyAt`、`analyze`）、提案（`techniques`、`harmSuggest`）。 |
 | `js/state.js` | `state`、保存、Undo（`save`、`histGo`）、枠の編集（`setChord`、`splitUnit`、`mergeNext`）。 |
 | `js/score.js` | 楽譜。VexFlow での描画 `vfSystem` と、全体の描き直し `render`。 |
 | `js/guide.js` | 右のパネル。選択中の枠のバー、候補、「着地点から」（旧称：逆算）、2つのガイド（`guideHtml`＝伴奏付け、`rGuideHtml`＝リハモ）、コース（`courseHtml`、ジャンルの切り替えと土台 `genreBaseChords`）。 |
@@ -96,7 +96,8 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 
 ## 書法コア(dojo-shared)
 - 使っている版: **core 0.7.0**(`vendor/dojo-shared/core/VERSION`)。親フォルダの `dojo-shared/core/` からコピーしたもの。読み込むのは `src/pitch.js`・`src/chord.js`・`data/chord-qualities.js`。
-- コード名の読み取り・表示の名前・種類の id はコア(正準のコード種類表)。`Q` の id はすべてコアの表の id で、保存は id で持つ。コアにあってもこのアプリに `Q_ROLES` の無い種類(`7alt`・`69` など)は「使えないコード」。
+- コード名の読み取り・表示の名前・種類の id はコア(正準のコード種類表)。`Q` の id はすべてコアの表の id で、保存は id で持つ。コアにあってもこのアプリの `Q_IDS` に無い種類(`7alt`・`69` など)は「使えないコード」。
+- 旋律音の役割(和声音・テンション・アボイド・非和声音と度数の名前)はコアの `roleOf`(core 0.7.0)。和音と音は「C の枠」のまま渡す(コアは調を見ない)。
 - `dim` は減3和音、`dim7` は減7(D01)。前の版で入力した自分の曲(`rehamo:songs`)の `dim` は、起動時に一度だけ `dim7` に書き換える(`migrateCustomSongs`。曲に `chordsV: 2` を付ける)。
 - **コアのコピーは直接編集しない。直すときは `dojo-shared` で直して版を上げ、コピーし直す。**
 - 取り込み直す手順: `dojo-shared/core/` の `VERSION`・`CHANGELOG.md`・`src/`(`src/rules/` を含む)・`data/chord-qualities.js` と `.json` を `vendor/dojo-shared/core/` に上書きでコピー → 新しく読み込むファイルがあれば `index.html` とテスト(`test/*.mjs` の読み込み)に足す → `node --test`・`python3 tools/smoke.py`・画面の確認。コピーとアプリの変更は、dojo-shared の変更とは別のコミット。

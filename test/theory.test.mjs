@@ -199,3 +199,20 @@ test("the cadence technique offers other endings at a phrase's V → I, and only
   const last = run("state.chords.length-1");
   assert.ok(!run(`techniques(${last}).some(x=>x.tech==="cadence")`));
 });
+
+test("note roles come from the core's table, the syllable only where there is no chord", () => {
+  // Q is the core's toneNames/tensions/avoid for this app's qualities (core 0.7.0)
+  for (const id of run("Q_IDS")) {
+    const t = run(`DojoCore.chordQuality(${JSON.stringify(id)})`), q = run(`Q[${JSON.stringify(id)}]`);
+    assert.deepEqual([q.show, q.ct, q.tn, q.av], [t.display, t.toneNames, t.tensions, t.avoid], id);
+  }
+  const role = (root, q, midi) => run(`roleOf({root:${JSON.stringify(root)}, q:${JSON.stringify(q)}}, ${midi}, null)`);
+  assert.deepEqual(role("A", "m7", 67), { kind: "ct", label: "♭7" });   // G
+  assert.deepEqual(role("A", "m7", 71), { kind: "tn", label: "9" });    // B
+  assert.deepEqual(role("A", "m7", 65), { kind: "av", label: "♭13" });  // F
+  assert.deepEqual(role("A", "m7", 68), { kind: "nc", label: "M7" });   // G#
+  assert.deepEqual(role("B♭", "7", 64), { kind: "tn", label: "#11" });  // E
+  assert.deepEqual(role("C", "dim7", 62), { kind: "tn", label: "T" });  // D
+  assert.deepEqual(role("C", "dim", 69), { kind: "nc", label: "13" });  // A: the triad has no tensions yet
+  assert.deepEqual(run(`roleOf(null, 62, {tonic:"C", pc:0, minor:false})`), { kind: "un", label: "レ" });
+});
