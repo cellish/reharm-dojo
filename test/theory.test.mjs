@@ -26,7 +26,10 @@ test("chord names are read in their common spellings", () => {
   assert.equal(read("Dm7(b5)"), "Dm7(♭5)");
   assert.equal(read("Cø"), "Cm7(♭5)");
   assert.equal(read("C/E"), "C/E");
-  assert.equal(read("Bb7(#9)"), "B♭7(#9)");
+  assert.equal(read("Bb7(#9)"), "B♭7(♯9)");
+  assert.equal(read("F#m7b5"), "F♯m7(♭5)");
+  assert.equal(read("C7#5"), "C7(♯5)");
+  assert.equal(read("CmMaj7"), "Cm(maj7)");
   assert.equal(read("Csus"), "Csus4");
   assert.equal(read("C+"), "Caug");
   assert.equal(read("H7"), null);
