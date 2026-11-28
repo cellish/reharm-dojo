@@ -15,13 +15,15 @@ CDN = "https://cdn.jsdelivr.net/npm/vexflow@5.0.0/build/cjs/vexflow-bravura.js"
 html = html.replace('<script src="vendor/vexflow-bravura.js"></script>', f'<script src="{CDN}"></script>')
 html = re.sub(r'<link rel="stylesheet" href="(css/[^"]+)">',
               lambda m: "<style>\n" + (root / m.group(1)).read_text(encoding="utf-8") + "</style>", html)
-scripts = re.findall(r'<script src="(js/[^"]+)"></script>\n', html)
+# the app's own scripts and the shared core copy (vendor/dojo-shared) are inlined, in the page's order
+scripts = re.findall(r'<script src="((?:js|vendor/dojo-shared)/[^"]+)"></script>\n', html)
 joined = "".join((root / s).read_text(encoding="utf-8") for s in scripts)
 first = f'<script src="{scripts[0]}"></script>\n'
 html = html.replace(first, "<script>\n" + joined + "</script>\n")
 for s in scripts[1:]:
     html = html.replace(f'<script src="{s}"></script>\n', "")
-assert 'src="js/' not in html.split("<script>")[0] + html.split("</script>")[-1], "a script tag was left behind"
+outside = html.split("<script>")[0] + html.split("</script>")[-1]
+assert 'src="js/' not in outside and 'src="vendor/dojo-shared/' not in outside, "a script tag was left behind"
 
 out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "single.html")
 out.write_text(html, encoding="utf-8")

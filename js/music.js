@@ -11,8 +11,10 @@ function rootPc(name){
   return (_rpcCache[name]=mod(p));
 }
 
-// quality: ct = chord tones, tn = available tensions, av = avoid
-const Q = {
+// Chord qualities. The names, aliases and parsing come from the shared core (vendor/dojo-shared/core:
+// chord.js and data/chord-qualities.js); every id below is an id of the core's table, so saved chords stay readable.
+// ct = chord tones, tn = available tensions, av = avoid: still this app's own table (moves to the core in stage 4a).
+const Q_ROLES = {
   "":    {show:"",       ct:{0:"R",4:"3",7:"5"},            tn:{2:"9",6:"#11",9:"6",11:"M7"},      av:{5:"11"}},
   maj7:  {show:"maj7",   ct:{0:"R",4:"3",7:"5",11:"M7"},    tn:{2:"9",6:"#11",9:"13"},              av:{5:"11"}},
   "6":   {show:"6",      ct:{0:"R",4:"3",7:"5",9:"6"},      tn:{2:"9",6:"#11",11:"M7"},             av:{5:"11"}},
@@ -36,6 +38,11 @@ const Q = {
   "7b13":{show:"7(♭13)", ct:{0:"R",4:"3",7:"5",10:"♭7",8:"♭13"}, tn:{1:"♭9",3:"#9",2:"9",6:"#11"},  av:{5:"11"}},
   "7#5": {show:"7(#5)",  ct:{0:"R",4:"3",8:"#5",10:"♭7"},   tn:{2:"9",1:"♭9",3:"#9",6:"#11"},        av:{5:"11"}}
 };
+// the shape the rest of the app reads: Q[id] = {show, ct, tn, av}
+const Q = Object.fromEntries(Object.entries(Q_ROLES).map(([id, r]) => {
+  if(!DojoCore.chordQuality(id)) throw new Error(`chord quality ${JSON.stringify(id)} is not in the core's table`);
+  return [id, r];
+}));
 const FALLBACK = {0:"R",1:"♭9",2:"9",3:"#9",4:"3",5:"11",6:"#11",7:"5",8:"♭13",9:"13",10:"♭7",11:"M7"};
 const KIND_TEXT = {ct:"和声音", tn:"テンション", av:"アボイド", nc:"非和声音", un:"階名"};
 const KIND_NOTE = {
@@ -77,23 +84,20 @@ const same = (a,b) => {
   return rootPc(a.root)===rootPc(b.root) && bassPc(a)===bassPc(b);
 };
 
-const QALIAS = {"":"","M":"","maj":"","maj7":"maj7","M7":"maj7","△7":"maj7","△":"maj7","Δ7":"maj7","Δ":"maj7","6":"6","7":"7","7sus4":"7sus4",
-  "7b9":"7b9","m":"m","-":"m","m7":"m7","-7":"m7","m6":"m6","-6":"m6","m7b5":"m7b5","ø":"m7b5","ø7":"m7b5","dim7":"dim7","o7":"dim7","°7":"dim7","dim":"dim7",
-  "mM7":"mM7","mmaj7":"mM7","m△7":"mM7","-maj7":"mM7",
-  "add9":"add9","maj9":"maj9","M9":"maj9","△9":"maj9","sus4":"sus4","sus":"sus4","aug":"aug","+":"aug","m9":"m9","-9":"m9",
-  "9":"9","13":"13","7#9":"7#9","7b13":"7b13","7#5":"7#5","7+5":"7#5","aug7":"7#5","+7":"7#5"};
-function normQ(q){ return QALIAS[q.replace(/[()]/g,"").replace(/♭/g,"b").replace(/♯/g,"#")]; }
+// The app keeps roots as written names in the C frame ("B♭", "F#"); the core keeps {letter, alter}.
+const RH_ACC = {"-1":"♭", "0":"", "1":"#"};
+const rhName = p => "CDEFGAB"[p.letter] + RH_ACC[p.alter];
 const _pcCache=Object.create(null);
+// Reads a chord name with the core's parser. Qualities this app has no table for (the core's 7alt, 69, …) are not usable here.
 function parseChord(s){
   if(s in _pcCache){ const hit=_pcCache[s]; return hit ? {...hit} : null; }
-  const raw=s;
-  let bass=null; const sl=s.match(/^(.*)\/([A-Ga-g][#b♭♯]?)$/);
-  if(sl){ s=sl[1]; bass=sl[2][0].toUpperCase()+sl[2].slice(1).replace("b","♭").replace("♯","#"); }
-  const m = s.match(/^([A-G][#b♭♯]?)(.*)$/); if(!m) return (_pcCache[raw]=null);
-  const q = Q[m[2]] ? m[2] : normQ(m[2]); if(q===undefined) return (_pcCache[raw]=null);
-  const c={root:m[1].replace("b","♭").replace("♯","#"), q};
-  if(bass && rootPc(bass)!==rootPc(c.root)) c.bass=bass;
-  _pcCache[raw]=c;
+  const k = DojoCore.parseChord(s);
+  // until the dim migration, a bare "dim" keeps its old meaning here (dim7); the core reads it as the triad (D01)
+  const q = k && (k.quality==="dim" ? "dim7" : k.quality);
+  if(!k || !Q[q]) return (_pcCache[s]=null);
+  const c={root:rhName(k.root), q};
+  if(k.bass) c.bass=rhName(k.bass);
+  _pcCache[s]=c;
   return {...c};
 }
 const durOf = d => !d ? 1 : d.includes("/") ? d.split("/")[0]/d.split("/")[1] : +d;   // "1/3" = triplet eighth
