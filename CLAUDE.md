@@ -95,7 +95,7 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 - 1段は4小節（楽譜の欄が 600px 未満なら2小節）。どの段も同じ横幅にして、五線の大きさを揃えている。
 
 ## 書法コア(dojo-shared)
-- 使っている版: **core 0.6.0**(`vendor/dojo-shared/core/VERSION`)。親フォルダの `dojo-shared/core/` からコピーしたもの。読み込むのは `src/pitch.js`・`src/chord.js`・`data/chord-qualities.js`。
+- 使っている版: **core 0.7.0**(`vendor/dojo-shared/core/VERSION`)。親フォルダの `dojo-shared/core/` からコピーしたもの。読み込むのは `src/pitch.js`・`src/chord.js`・`data/chord-qualities.js`。
 - コード名の読み取り・表示の名前・種類の id はコア(正準のコード種類表)。`Q` の id はすべてコアの表の id で、保存は id で持つ。コアにあってもこのアプリに `Q_ROLES` の無い種類(`7alt`・`69` など)は「使えないコード」。
 - `dim` は減3和音、`dim7` は減7(D01)。前の版で入力した自分の曲(`rehamo:songs`)の `dim` は、起動時に一度だけ `dim7` に書き換える(`migrateCustomSongs`。曲に `chordsV: 2` を付ける)。
 - **コアのコピーは直接編集しない。直すときは `dojo-shared` で直して版を上げ、コピーし直す。**

@@ -21,7 +21,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (C, readTable) {
   'use strict';
 
-  const version = '0.6.0';
+  const version = '0.7.0';
   const LETTERS = 'CDEFGAB';
   const ACC = { '': 0, '#': 1, '♯': 1, 'b': -1, '♭': -1 };
 
@@ -113,18 +113,23 @@
     return q.tones.map((t) => (r + t) % 12);
   }
 
-  // 音(Pitch か PitchClass)がコードの何の音か。表を引くだけ(RH の roleOf の判定の移植は T23)。
-  //   { kind: 'ct'(和声音)| 'tn'(テンション)| 'av'(アボイド)| 'nc'(どれでもない), semi: 根音からの半音数 }
-  // 'tn'・'av' は種類表に tensions・avoid があるときだけ(今はどの種類にも無い。T23 で足す)
+  // 種類表に名前の無い音(和声音・テンション・アボイドのどれでもない音)の、ルートからの半音数ごとの名前(RH の FALLBACK と同じ)
+  const DEGREE_NAMES = ['R', '♭9', '9', '#9', '3', '11', '#11', '5', '♭13', '13', '♭7', 'M7'];
+
+  // 音(Pitch か PitchClass)がコードの何の音か(和音の文脈。RH の roleOf から移した、T23)。
+  //   { kind: 'ct'(和声音)| 'tn'(テンション)| 'av'(アボイド)| 'nc'(どれでもない), semi: 根音からの半音数, label: 度数の名前 }
+  // 和声音 → テンション → アボイドの順に、種類表の tones(名前は toneNames)・tensions・avoid を引く。
+  // 調は見ない(書かれた調のまま。RH の「C の枠」や、コードが無いときの階名は RH の側に残す。D16 #9)。
+  // 分数コードのベースは役割に関わらない(RH と同じ)。
   function roleOf(pitch, c) {
     const q = chordQuality(c && c.quality);
     if (!q || !C.isPitchClass(c.root)) throw new TypeError(`コードの形ではない: ${JSON.stringify(c)}`);
     if (!C.isPitch(pitch) && !C.isPitchClass(pitch)) throw new TypeError(`音の形ではない: ${JSON.stringify(pitch)}`);
     const semi = (C.pitchClassNumber(pitch) - C.pitchClassNumber(c.root) + 12) % 12;
-    const kind = q.tones.includes(semi) ? 'ct'
-      : (q.tensions || []).includes(semi) ? 'tn'
-        : (q.avoid || []).includes(semi) ? 'av' : 'nc';
-    return { kind, semi };
+    if (q.tones.includes(semi)) return { kind: 'ct', semi, label: (q.toneNames && q.toneNames[semi]) || DEGREE_NAMES[semi] };
+    if (q.tensions && semi in q.tensions) return { kind: 'tn', semi, label: q.tensions[semi] };
+    if (q.avoid && semi in q.avoid) return { kind: 'av', semi, label: q.avoid[semi] };
+    return { kind: 'nc', semi, label: DEGREE_NAMES[semi] };
   }
 
   return {

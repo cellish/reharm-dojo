@@ -2,6 +2,17 @@
 
 書法の部品(`DojoCore`)。版番号の上げ方は `../CLAUDE.md`。タグは `core-v<版>`(例 `core-v0.1.0`)。
 
+## 0.7.0(2026-11-28)
+段階4a の前半(QUEUE T23)。和音の文脈(旋律音がその和音の何の音か)をコアへ移した。**規則の判定(GR・VL)は変わらない。** `roleOf` の戻り値が変わる(下)。
+
+- `data/chord-qualities.json`: 各種類に `toneNames`(和声音の名前)、RH にある23種類(RH の22種類と `dim`)に `tensions`・`avoid` を足した。どれも「ルートからの半音数(文字列)→ 度数の名前」。中身は RH の `Q` の `ct`・`tn`・`av` そのまま(理論の判断は変えていない。名前の `#` も RH のまま)。RH に無い7種類(`5`・`7alt`・`9sus4`・`69`・`m69`・`m11`・`m11b5`)は `toneNames` だけで、名前は RH の付け方にならって付けた(`7alt` は R・3・♭7 など)
+- `chord.js` の `roleOf(pitch, chord)`: 戻り値に `label`(度数の名前)を足し、`tensions`・`avoid` を引くようにした。`{ kind: 'ct'|'tn'|'av'|'nc', semi, label }`。和声音 → テンション → アボイドの順に見て、どれでもなければ `nc`(名前は半音数ごとの決まった名前。RH の `FALLBACK` と同じ)
+  - **0.6.0 からの違い**: 0.6.0 は表にテンション・アボイドが無かったので `tn`・`av` を返さなかった。今は RH と同じに返す(例: Am7 の上の B は `nc` → `tn`「9」)
+  - 調は見ない(書かれた調のまま)。RH の「C の枠」と、コードの無い所の階名(RH の `'un'`)は RH の側に残す(D16 #9)。RH の機能・度数の分析 `analyze` は移していない
+- 確かめたこと(`core/test/rh-role-parity.test.js`。reharm-dojo が隣に無ければ飛ばす): 今のコアに RH を載せ、RH の `roleOf` とコアの `roleOf` が同じ役割・名前を返す。RH の全収録曲(11曲)の全音 × その時点の和音(原曲・ジャンルの土台・完成例。2,771音)、RH の全種類(23)× 12の根音 × 12の音(3,312通り)。RH の `Q` の `ct`・`tn`・`av` と種類表が同じ。表の1か所を壊すと3つとも落ちる
+
+アプリ側の移し方(T24 RH): `src/` と `data/chord-qualities.js`・`.json` をコピーし直す。RH の `roleOf` は、コードがあればコアの `roleOf(音, {root, quality, bass})` の `kind`・`label` をそのまま使い、コードが無ければ今までどおり階名。`Q` の `ct`・`tn`・`av` は種類表の `toneNames`・`tensions`・`avoid` から作れる(`Q_ROLES` は消せる)。AD は種類表のデータだけを使うので、コピーし直す必要は無い(`ChordQualityTableTests` が見ない欄が増えただけ)
+
 ## 0.6.0(2026-11-28)
 段階4の前半(QUEUE T19、D01・D02・D22(f))。コード名の部品を足した。**既存の関数の入出力と、規則の判定は変わらない**。
 
@@ -20,6 +31,8 @@
 - `vendor/dojo-shared/core/` に `src/chord.js` と `data/chord-qualities.js`(と `.json`)をコピーし、`pitch.js` → `chord.js` → `data/chord-qualities.js` の順に読み込む
 - RH: `Q` の id はそのまま種類表の id(保存はそのまま読める)。RH の `{root: 'B♭', q, bass?}` とは、`root`・`bass` を `formatPitchClass` / `parsePitchClass` で、`q` を `quality` で読み替える。**`dim` の入力は減3和音になる**ので、利用者の曲の `dim` を `dim7` に書き換える移行が要る(T20)
 - 和声音・テンション・アボイド(RH の `ct`・`tn`・`av`)と RH の `roleOf` は、まだ RH に残す(T23)
+
+(版は変えない追記)RH が 0.6.0 を取り込んだ(T20)ので、`rh-chord-parity.test.js` は、置き換える前の RH の `parseChord` との比較から、**今のコアに RH の `music.js` を載せた読み**の確かめに変えた(RH の読みがコアの読みを RH の形に直したものと同じ、RH が読まないのは RH の `Q` に無い種類だけ、収録曲とデータの RH の分がすべて読める)。置き換える前との比較の結果は上のとおり。
 
 ## 0.5.0(2026-11-28)
 段階3b の前半(QUEUE T17、D27(a)(b))。**VL(tonal-4v)の判定が変わる。GR(strict-2v)の判定は1件も変わらない**(`core/test/gr-rules-parity.test.js` が変わらず通る)。
@@ -130,3 +143,5 @@ QUEUE T12(VL の音高の計算をコアに置き換える)で足りなかった
 |---|---|---|
 | GR | 0.4.1 | node test/engine.test.js(判定の記録 test/baseline/ との照合を含む)と 1280/390px の画面。版を上げたら core/test/gr-rules-parity.test.js も |
 | VL | 0.5.0 | node --test(voice-leading-dojo 直下。test/baseline/examples.json は変えない)と 1280/480px の画面。版を上げたら core/test/vl-rules-parity.test.js も |
+| RH | 0.6.0 | node --test と python3 tools/smoke.py(reharm-dojo 直下)と 1280/390px の画面。収録曲の全コードの役割(✓/✕)が前後で同じこと。版を上げたら core/test/rh-chord-parity.test.js も |
+| AD | 0.6.0(`data/chord-qualities.json` だけ。Swift なのでコードは使わない) | scripts/test.sh(adlib-dojo 直下。ChordQualityTableTests が vendor/dojo-shared/core/data/ のコピーを読み、StandardLibraryReadingTests が収録20曲の読みを記録と比べる)。種類表を変えたらコピーし直し、Swift の書き写しも直す |

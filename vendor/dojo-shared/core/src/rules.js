@@ -29,7 +29,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (C, readRuleset) {
   'use strict';
 
-  const version = '0.6.0';
+  const version = '0.7.0';
   const LEVELS = ['error', 'warn'];
   const OVERRIDES = ['error', 'warn', 'off'];
   const ROLES = ['answer', 'given', 'reference'];
