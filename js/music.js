@@ -28,6 +28,8 @@ const Q_ROLES = {
   mM7:    {ct:{0:"R",3:"♭3",7:"5",11:"M7"},   tn:{2:"9",5:"11",9:"13"},               av:{8:"♭13"}},
   m7b5:   {ct:{0:"R",3:"♭3",6:"♭5",10:"♭7"},  tn:{2:"9",5:"11",8:"♭13"},              av:{1:"♭9"}},
   dim7:   {ct:{0:"R",3:"♭3",6:"♭5",9:"°7"},   tn:{2:"T",5:"T",8:"T",11:"T"},           av:{}},
+  // the diminished triad (D01: a bare "dim" since core 0.6.0). No tensions or avoids are listed yet (PLAN, open questions)
+  dim:    {ct:{0:"R",3:"♭3",6:"♭5"},          tn:{},                                  av:{}},
   add9:   {ct:{0:"R",4:"3",7:"5",2:"9"},      tn:{6:"#11",9:"6",11:"M7"},             av:{5:"11"}},
   maj9:   {ct:{0:"R",4:"3",7:"5",11:"M7",2:"9"}, tn:{6:"#11",9:"13"},                 av:{5:"11"}},
   sus4:   {ct:{0:"R",5:"4",7:"5"},            tn:{2:"9",9:"6",10:"♭7"},               av:{4:"3"}},
@@ -93,11 +95,9 @@ const _pcCache=Object.create(null);
 // Reads a chord name with the core's parser. Qualities this app has no table for (the core's 7alt, 69, …) are not usable here.
 function parseChord(s){
   if(s in _pcCache){ const hit=_pcCache[s]; return hit ? {...hit} : null; }
-  const k = DojoCore.parseChord(s);
-  // until the dim migration, a bare "dim" keeps its old meaning here (dim7); the core reads it as the triad (D01)
-  const q = k && (k.quality==="dim" ? "dim7" : k.quality);
-  if(!k || !Q[q]) return (_pcCache[s]=null);
-  const c={root:rhName(k.root), q};
+  const k = DojoCore.parseChord(s);   // a bare "dim" is the diminished triad (D01); songs typed before are migrated (migrateCustomSongs)
+  if(!k || !Q[k.quality]) return (_pcCache[s]=null);
+  const c={root:rhName(k.root), q:k.quality};
   if(k.bass) c.bass=rhName(k.bass);
   _pcCache[s]=c;
   return {...c};

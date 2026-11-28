@@ -74,7 +74,7 @@ function compileForm(){
     else { phrases=ns.map(Number); const sum=phrases.reduce((a,n)=>a+n,0);
       if(mBars.length && sum!==mBars.length) errs.push(`フレーズの小節数の合計（${sum}）が、曲の小節数（${mBars.length}）と合いません。`); }
   }
-  return {errs, def:{name, bpb, slot, mode, src:tonic, origKey:tonic, pickup,
+  return {errs, def:{name, bpb, slot, mode, src:tonic, origKey:tonic, pickup, chordsV:CHORDS_V,
     bars, chords:cOut.join(" | "), ...(phrases?{phrases}:{}), raw:{melody:$("#fMelody").value, chords:$("#fChords").value, pickup:$("#fPickup").value, phrases:phTxt}}};
 }
 let editingId=null, delArmed=0;
@@ -115,6 +115,7 @@ $("#edForm").addEventListener("submit",e=>{
   store.set("rehamo:"+def.id, null); store.set("rehamo:key:"+def.id, null); store.set("rehamo:h:"+def.id, null); store.set("rehamo:p:"+def.id, null); store.set("rehamo:hp:"+def.id, null);
   closeEditor(); state.songId=null; songOptions(); loadSong(def.id);
 });
+migrateCustomSongs();   // once: the bare "dim" of songs typed in older versions becomes dim7
 registerCustom();
 songOptions();
 $("#songSel").onchange=e=>{ if(e.target.value!==state.songId) loadSong(e.target.value); };

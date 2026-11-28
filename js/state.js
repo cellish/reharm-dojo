@@ -10,6 +10,27 @@ const store = {
   get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
   set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
+// ---------- the user's songs (rehamo:songs) ----------
+// chordsV 2: a bare "dim" in the typed chords is the diminished triad (core 0.6.0, D01). Before, it meant dim7.
+// Songs without chordsV were typed in an older version, so their bare "dim" becomes "dim7" once, in the same key
+// (older versions read dim7 the same way, so going back to one still works; it simply drops chordsV again).
+const CHORDS_V = 2;
+const dimTo7 = s => s.replace(/(^|[\s|])([A-G][#b♭♯]?)dim(?=(?:\/[A-Ga-g][#b♭♯]?)?(?:$|[\s|]))/g, "$1$2dim7");
+function migrateCustomSongs(){
+  const list = store.get("rehamo:songs");
+  if(!Array.isArray(list)) return 0;
+  let n = 0;
+  const out = list.map(d=>{
+    if(!d || typeof d!=="object" || d.chordsV>=CHORDS_V) return d;
+    n++;
+    const nd = {...d, chordsV:CHORDS_V};
+    if(typeof d.chords==="string") nd.chords = dimTo7(d.chords);
+    if(d.raw && typeof d.raw.chords==="string") nd.raw = {...d.raw, chords:dimTo7(d.raw.chords)};
+    return nd;
+  });
+  if(n) store.set("rehamo:songs", out);
+  return n;
+}
 function loadSong(id){
   stop(); state.songId=id; song=buildSong(id);
   const want = store.get("rehamo:key:"+id) || song.home || song.origKey || (isMinor()?"A":"C");
