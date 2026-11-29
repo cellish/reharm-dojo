@@ -7,9 +7,9 @@
 
 | 名前 | 用途 | 権利者 | ライセンス | ライセンス文 |
 |---|---|---|---|---|
-| VexFlow 5.0.0 | 楽譜の描画 | VexFlow contributors、Mohit Muthanna Cheppudira | MIT License | `vendor/VEXFLOW-LICENSE` |
-| Bravura 1.392 | 楽譜の記号のフォント（VexFlow の `vexflow-bravura.js` に埋め込み） | Steinberg Media Technologies GmbH | SIL Open Font License 1.1 | `vendor/BRAVURA-LICENSE.txt` |
-| Academico 0.902 | 楽譜の文字のフォント（同上） | Steinberg Media Technologies GmbH | SIL Open Font License 1.1 | `vendor/ACADEMICO-LICENSE.txt` |
+| VexFlow 5.0.0 | 楽譜の描画（`vendor/dojo-shared/engrave/vendor/vexflow-bravura.js`。道場シリーズの共有部品 dojo-shared の engrave/） | VexFlow contributors、Mohit Muthanna Cheppudira | MIT License | `vendor/dojo-shared/engrave/vendor/VEXFLOW-LICENSE` |
+| Bravura 1.392 | 楽譜の記号のフォント（VexFlow の `vexflow-bravura.js` に埋め込み） | Steinberg Media Technologies GmbH | SIL Open Font License 1.1 | `vendor/dojo-shared/engrave/vendor/BRAVURA-LICENSE.txt` |
+| Academico 0.902 | 楽譜の文字のフォント（同上） | Steinberg Media Technologies GmbH | SIL Open Font License 1.1 | `vendor/dojo-shared/engrave/vendor/ACADEMICO-LICENSE.txt` |
 
 - フォントのライセンス文は、VexFlow のフォント集（https://github.com/vexflow/vexflow-fonts ）に含まれるものです。
 - SIL Open Font License では、フォントをソフトウェアに同梱して配布・販売できます。フォントだけを単体で売ることはできません。

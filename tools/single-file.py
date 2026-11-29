@@ -3,7 +3,8 @@
 
     python3 tools/single-file.py out.html
 
-VexFlow is not inlined: the packed page loads it from the jsDelivr CDN instead of vendor/.
+VexFlow is not inlined: the packed page loads it from the jsDelivr CDN instead of
+vendor/dojo-shared/engrave/vendor/ (the same VexFlow 5.0.0 build).
 Useful for hosts that take a single page; the files in this repository are the source.
 """
 import pathlib, re, sys
@@ -12,7 +13,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 html = (root / "index.html").read_text(encoding="utf-8")
 CDN = "https://cdn.jsdelivr.net/npm/vexflow@5.0.0/build/cjs/vexflow-bravura.js"
 
-html = html.replace('<script src="vendor/vexflow-bravura.js"></script>', f'<script src="{CDN}"></script>')
+html = html.replace('<script src="vendor/dojo-shared/engrave/vendor/vexflow-bravura.js"></script>', f'<script src="{CDN}"></script>')
 html = re.sub(r'<link rel="stylesheet" href="(css/[^"]+)">',
               lambda m: "<style>\n" + (root / m.group(1)).read_text(encoding="utf-8") + "</style>", html)
 # the app's own scripts and the shared core copy (vendor/dojo-shared) are inlined, in the page's order

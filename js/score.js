@@ -21,27 +21,38 @@ function setGeom(){
 }
 function staffPos(midi){ const d=dnote(midi); return {p:d.oct*7+d.li, li:d.li, alter:d.alter}; }
 const yOf = p => B-(p-30)*5;   // E4 (p=30) sits on the bottom line
-// ---------- VexFlow engraving ----------
-// VexFlow places noteheads, accidentals, beams, ties and rests; this code keeps the app's own overlay
-// (cell highlights, degree labels, bass row) and derives x(t)/edge(t) from where VexFlow put each note.
+// ---------- engraving (the shared DojoEngrave) ----------
+// The shared engraving part (vendor/dojo-shared/engrave/, VexFlow inside) places noteheads, accidentals,
+// beams, ties and rests from a Score (dojo-shared core); this code keeps the app's own overlay (cell
+// highlights, degree labels, bass row) and reads where each note landed from the returned geo, through
+// DojoEngrave.xAt / edgeAt (the time → x of the old vfMap).
 const VF = () => window.VexFlow;
 // VexFlow gives each note space growing like factor^(share of the bar); its default (100) lets a long note
 // swallow most of a sparse bar, so a gentler factor keeps beat positions closer to where they fall in time.
 const VF_SOFTMAX = 10;
-const BAR_PAD = 14;   // extra space between a barline (or clef/key) and the bar's first note
 const vfOn = () => !!VF() && vfFontOk;   // the score is drawn once VexFlow and its music font are in
 let vfFontOk = false, vfFailed = false;
-const VDUR=[[4,"w"],[3,"hd"],[2,"h"],[1.5,"qd"],[1,"q"],[0.75,"8d"],[0.5,"8"],[0.375,"16d"],[0.25,"16"],[0.125,"32"]];
-const TRIP=[[2/3,"q"],[1/3,"8"],[1/6,"16"]];   // triplet values: shown as the plain value under a 3
-function splitDur(d){ const tp=TRIP.find(x=>Math.abs(x[0]-d)<1e-6); if(tp) return [[tp[0],tp[1],true]]; const out=[]; let r=d; while(r>1e-6){ const v=VDUR.find(x=>x[0]<=r+1e-6); if(!v) break; out.push(v); r-=v[0]; } return out; }
-const SIGKEY={"0":"C","1":"G","2":"D","3":"A","4":"E","5":"B","6":"F#","7":"C#","-1":"F","-2":"Bb","-3":"Eb","-4":"Ab","-5":"Db","-6":"Gb","-7":"Cb"};
-let vfHost=null;
-function vfModW(first){
-  const V=VF(), s=new V.Stave(0,0,400);
-  s.addClef("treble").addKeySignature(SIGKEY[xp.sig]); if(first) s.addTimeSignature(`${song.bpb}/4`);
-  return s.getNoteStartX();
+// The song as a Score: one part "m" in the shown key, spelled as dnote spells it (the C frame stays inside
+// the app). The pickup becomes the meter's pickup, so positions are start + pickup (core 0.13.0, from 0).
+// Events are in start order, notes before rests at the same start; evs[i] is the song note of event i.
+const FIFTHS=["Cb","Gb","Db","Ab","Eb","Bb","F","C","G","D","A","E","B","F#","C#"];
+const q48 = x => DojoCore.frac(Math.round(x*48), 48);   // durations are multiples of 1/48 of a quarter (triplets, 32nds)
+let scoreMemo = null;
+function songScore(){
+  if(scoreMemo && scoreMemo.song===song && scoreMemo.xp===xp.name) return scoreMemo;
+  const pk=song.pk||0;
+  const evs=[...song.notes.map(n=>({n,start:n.start,dur:n.dur})), ...song.rests.map(r=>({rest:true,start:r.start,dur:r.dur}))]
+    .sort((a,b)=>a.start-b.start);
+  const events=evs.map(e=>{
+    const ev={t:q48(e.start+pk), dur:q48(e.dur), pitches:[]};
+    if(!e.rest){ const d=dnote(e.n.midi); ev.pitches=[{step:d.oct*7+d.li, alter:d.alter}];
+      if(e.n.tie) ev.tieNext=true; if(e.n.tiedFrom) ev.tieFrom=true; }
+    return ev; });
+  const meter={beats:song.bpb, beatType:4}; if(pk) meter.pickup=q48(pk);
+  const sc=DojoCore.createScore({meter, keys:{tonic:DojoCore.parsePitchClass(FIFTHS[xp.sig+7]), mode:"major"}});
+  sc.parts=[{id:"m", role:"given", clef:"treble", events}];   // always the treble clef (D50)
+  return scoreMemo={song, xp:xp.name, sc, evs, pk};
 }
-function vfKey(midi){ const s=dnote(midi); return LETTERS[s.li].toLowerCase()+(s.alter>0?"#".repeat(s.alter):"b".repeat(-s.alter))+"/"+s.oct; }
 // Engraving a system is the slow part of render(), so its result is cached per system. The key holds
 // everything that changes the engraving; the selection, the 「着地点から」 marks and the play position are not in
 // it, because svg() reads them from state each time it builds the markup.
@@ -56,17 +67,20 @@ function vfSystem(b0,bars,first,last,bps,units){
   let E = VF_CACHE && vfCache.get(key);
   if(E){ vfCache.delete(key); vfCache.set(key, E); }   // keep recently used systems at the end
   else {
-    E = vfEngrave(b0,bars,first,last,bps,units,col);
+    E = engraveSystem(b0,bars,first,last,bps,col);
     if(VF_CACHE){ vfCache.set(key, E); if(vfCache.size>VF_CACHE_MAX) vfCache.delete(vfCache.keys().next().value); }
   }
-  const {clefW, W, barW, sys0, info, inner}=E, M=vfMap(info, sys0), {x, edge}=M;
+  const {geo, heads, inner, pk}=E, sys=geo.systems[0], clefW=sys.clefW, W=geo.W;
+  const barW=(sys.bars.find(b=>!b.pickup)||sys.bars[0]).w;
+  // song time (pickup notes negative) → x on this system
+  const M={x:t=>DojoEngrave.xAt(geo,t+pk), edge:t=>DojoEngrave.edgeAt(geo,t+pk)}, {x, edge}=M;
   const svg = () => {
     let g=""; const cells=[];
     units.forEach(i=>{ const u=state.chords[i], x1=edge(u.s), x2=edge(u.s+u.l); cells.push([+x1.toFixed(1),+x2.toFixed(1),i]);
       g+=`<rect class="hl${i===state.sel?" sel":""}" data-i="${i}" x="${x1}" y="0" width="${x2-x1}" height="${HB}"/>`; });
     g+=`<g class="vfw">${inner}</g>`;
-    info.forEach(s=>s.heads.forEach(h=>{ if(h.rest || h.kind==="pk") return;
-      g+=`<text class="deg f-${h.kind}${h.strong?"":" weak"}" x="${h.x}" y="${DEG_Y}" text-anchor="middle">${esc(h.label)}</text>`; }));
+    heads.forEach(h=>{ if(h.rest || h.kind==="pk") return;
+      g+=`<text class="deg f-${h.kind}${h.strong?"":" weak"}" x="${h.x}" y="${DEG_Y}" text-anchor="middle">${esc(h.label)}</text>`; });
     if(HB>H){
       g+=`<text class="blab" x="4" y="${BASS_Y}">ベース</text>`;
       units.forEach(k=>{ const u=state.chords[k]; if(!u.root) return; const pv=state.chords[k-1];
@@ -78,107 +92,31 @@ function vfSystem(b0,bars,first,last,bps,units){
   };
   return {clefW, W, M, svg, barW};
 }
-// The engraving of one system: VexFlow's SVG as a string, plus where each note and cell edge landed.
-function vfEngrave(b0,bars,first,last,bps,units,col){
-  const V=VF(), bpb=song.bpb, sys0=b0*bpb, key=SIGKEY[xp.sig];
-  // Pickup: the space left of its notes matches the space after its last note (which grows with that note's
-  // length), so a lone quarter-note pickup sits in the middle instead of hugging the time signature.
-  const pkLast = song.pk ? song.notes.filter(n=>n.start<0).reduce((a,n)=>n.start>a.start?n:a, {start:-99, dur:0}).dur : 0;
-  const PK_PAD = 16 + pkLast*BEATW*0.5, modW=vfModW(first), pkW = first&&song.pk ? song.pk*BEATW+30+PK_PAD : 0;
-  const clefW = pkW ? modW+pkW : modW-6;
-  // Every system gets the same total width (that of a plain clef+key line), so all staves are drawn at the
-  // same scale; a wider opening (time signature, pickup) takes its room from that line's bars instead.
-  const W = vfModW(false)-6 + bps*bpb*BEATW, barW = (W-clefW)/bps;
-  if(!vfHost){ vfHost=document.createElement("div"); vfHost.setAttribute("aria-hidden","true");
-    vfHost.style.cssText="position:absolute;left:-10000px;top:0;visibility:hidden"; document.body.appendChild(vfHost); }
-  vfHost.innerHTML="";
-  const R=new V.Renderer(vfHost, V.Renderer.Backends.SVG); R.resize(W,HB); const ctx=R.getContext();
-  const segs=[];
-  if(pkW) segs.push({t0:-song.pk, t1:0, x:0, w:clefW, mods:true, bx:0});
-  for(let k=0;k<bars;k++){ const own=k===0&&!pkW;
-    segs.push({t0:sys0+k*bpb, t1:sys0+(k+1)*bpb, x: own?0:clefW+k*barW, w: own?clefW+barW:barW, mods:own, bx:clefW+k*barW}); }
-  const vn={}, info=[], ctxTies=[];   // vn[note idx] = {first,last}; info = per segment time→x points
-  segs.forEach((sg,si)=>{
-    const st=new V.Stave(sg.x, T-40, sg.w);
-    if(sg.mods){ st.addClef("treble").addKeySignature(key); if(first) st.addTimeSignature(`${bpb}/4`); }
-    // pickup: keep its notes clear of the time signature; other bars: a little room after the barline
-    st.setNoteStartX(st.getNoteStartX() + (sg.t1<=0 ? PK_PAD : BAR_PAD));
-    if(si>0) st.setBegBarType(V.BarlineType.NONE);
-    if(last && si===segs.length-1) st.setEndBarType(V.BarlineType.END);
-    st.setContext(ctx).draw();
-    const evs=[...song.notes.filter(n=>n.start>=sg.t0-1e-6&&n.start<sg.t1-1e-6).map(n=>({n,start:n.start,dur:n.dur})),
-               ...song.rests.filter(r=>r.start>=sg.t0-1e-6&&r.start<sg.t1-1e-6).map(r=>({rest:true,start:r.start,dur:r.dur}))]
-               .sort((a,b)=>a.start-b.start);
-    const tk=[], heads=[], tups=[]; let trip=[], tripDur=0;
-    evs.forEach(e=>{
-      let kind="pk", strong=false, label="";
-      if(!e.rest && e.start>=0){ const ui=unitAt(e.start), u=state.chords[ui], r=roleOf(u,e.n.midi,keyAt(e.start));
-        kind=r.kind; label=r.label; strong = u.root ? isStrong(e.n,u.s,u.l) : skelIdx(ui).has(e.n.idx); }
-      const parts=splitDur(Math.min(e.dur, sg.t1-e.start)); let prev=null;
-      parts.forEach(([d,code,isT],pi)=>{
-        const sn = e.rest ? new V.StaveNote({keys:[bpb===3&&code==="w"?"d/5":"b/4"], duration:code+"r"})
-                          : new V.StaveNote({keys:[vfKey(e.n.midi)], duration:code, autoStem:true});
-        if(code.endsWith("d")) V.Dot.buildAndAttach([sn],{all:true});
-        if(isT){ trip.push(sn); tripDur+=d;
-          if(trip.length>=3 && Math.abs(tripDur-Math.round(tripDur))<1e-6){ tups.push(new V.Tuplet(trip,{numNotes:3, notesOccupied:2, bracketed:false})); trip=[]; tripDur=0; } }
-        else if(trip.length){ trip=[]; tripDur=0; }
-        if(!e.rest) sn.setKeyStyle(0,{fillStyle:col[kind]||col.un});
-        tk.push(sn);
-        if(pi===0){ heads.push({e,sn,kind,label,strong}); if(!e.rest) vn[e.n.idx]={first:sn,last:sn}; }
-        else if(!e.rest){ vn[e.n.idx].last=sn; }
-        if(prev && !e.rest) ctxTies.push([prev,sn]);
-        prev=sn;
-      });
-    });
-    if(tk.length){
-      // VexFlow pushes the last note of a bar against the right edge, whatever its length. A ghost note
-      // after it reserves room proportional to the last note's duration, as the old spacing did.
-      const lastCode=tk[tk.length-1].getDuration();
-      const voice=new V.Voice({numBeats:bpb, beatValue:4}).setMode(V.Voice.Mode.SOFT); voice.addTickables([...tk, new V.GhostNote({duration:lastCode})]);
-      V.Accidental.applyAccidentals([voice], key);
-      const beams=V.Beam.generateBeams(tk.filter(n=>!n.isRest()), {groups:[new V.Fraction(1,4)]});
-      new V.Formatter({softmaxFactor:VF_SOFTMAX}).joinVoices([voice]).formatToStave([voice], st);
-      voice.draw(ctx, st); beams.forEach(b=>b.setContext(ctx).draw());
-      tups.forEach(t=>t.setTupletLocation(V.Tuplet.LOCATION_TOP).setContext(ctx).draw());   // above, clear of the degree row
-    }
-    const pts=[[sg.t0, st.getNoteStartX()]];
-    heads.forEach(h=>{ const sn=h.sn, cx = h.e.rest ? sn.getAbsoluteX()+sn.getWidth()/2 : (sn.getNoteHeadBeginX()+sn.getNoteHeadEndX())/2;
-      const left = h.e.rest ? sn.getAbsoluteX() : sn.getNoteHeadBeginX() - (sn.getMetrics().modLeftPx||0);
-      h.x=cx; h.left=left;
-      if(Math.abs(h.e.start-sg.t0)<1e-6) pts[0]=[sg.t0,cx]; else pts.push([h.e.start,cx]); });
-    pts.push([sg.t1, st.getNoteEndX()]);
-    info.push({sg, pts, heads});
-  });
-  ctxTies.splice(0).forEach(([a,b])=>new V.StaveTie({firstNote:a,lastNote:b,firstIndexes:[0],lastIndexes:[0]}).setContext(ctx).draw());
-  song.notes.forEach(n=>{ if(!n.tie) return; const a=vn[n.idx], b=vn[n.idx+1]; if(!a&&!b) return;
-    new V.StaveTie({firstNote:a?a.last:undefined, lastNote:b?b.first:undefined, firstIndexes:[0], lastIndexes:[0]}).setContext(ctx).draw(); });
-  // copied out as a string: vfHost is reused by the next system, and nothing below reads it again
-  const inner=vfHost.querySelector("svg").innerHTML;
-  // only plain values go into the cache: no VexFlow objects, no closures over this function's locals
-  const plain=info.map(({sg,pts,heads})=>({t0:sg.t0, t1:sg.t1, bx:sg.bx, x:sg.x, w:sg.w, pts,
-    heads:heads.map(h=>({start:h.e.start, rest:!!h.e.rest, x:h.x, left:h.left, kind:h.kind, label:h.label, strong:h.strong}))}));
-  return {clefW, W, barW, sys0, info:plain, inner};
+// The role of a song note against its chord cell (colour and degree label); pickup notes are "pk".
+function noteRole(e){
+  if(e.rest || e.start<0) return {kind:"pk", label:"", strong:false};
+  const ui=unitAt(e.start), u=state.chords[ui], r=roleOf(u,e.n.midi,keyAt(e.start));
+  return {kind:r.kind, label:r.label, strong: u.root ? isStrong(e.n,u.s,u.l) : skelIdx(ui).has(e.n.idx)};
 }
-// time → x on one engraved system (x: between note positions; edge: where a cell starting at t begins)
-function vfMap(info, sys0){
-  const seg = t => info.find(s=>t>=s.t0-1e-6 && t<s.t1-1e-6) || info[info.length-1];
-  const x = t => { const s=seg(t), p=s.pts; let j=0; while(j<p.length-2 && t>=p[j+1][0]-1e-6) j++;
-    const f=(t-p[j][0])/(p[j+1][0]-p[j][0]||1); return p[j][1]+f*(p[j+1][1]-p[j][1]); };
-  const edge = t => { const s=info.find(ss=>Math.abs(ss.t0-t)<1e-6 && ss.t0>=sys0-1e-6);
-    if(s) return s.bx;
-    const l=info[info.length-1]; if(Math.abs(t-l.t1)<1e-6) return l.x+l.w;
-    const h=seg(t).heads.find(hh=>Math.abs(hh.start-t)<1e-6);
-    return h ? h.left-6 : x(t)-10; };
-  return {x, edge};
+// One system: DojoEngrave's SVG as a string and its geo, plus each drawn note's x and role for the degree
+// row. Only plain values, so the result can sit in vfCache.
+function engraveSystem(b0,bars,first,last,bps,col){
+  const S=songScore(), {sc, evs, pk}=S;
+  const style=(pid,i)=>{ const e=evs[i]; if(e.rest) return null; return {key:{fillStyle:col[noteRole(e).kind]||col.un}}; };
+  if(!VF_CACHE) DojoEngrave.clearCache();
+  const r=DojoEngrave.engrave(sc, {layout:"beats", staves:[{parts:["m"], clef:"treble"}], beatWidth:BEATW,
+    system:{from:b0+(pk?1:0), count:bars, slots:bps, first, last}, top:T, height:HB,
+    keySignature:true, timeSignature:"first", beams:"auto", softmax:VF_SOFTMAX, style});
+  const heads=(r.geo.notes.m||[]).map(n=>{ const e=evs[n.ev];
+    if(e.rest) return {rest:true, x:n.mid};
+    const ro=noteRole(e); return {rest:false, x:n.x, kind:ro.kind, label:ro.label, strong:ro.strong}; });
+  // a JSON copy: the cache keeps plain values only (engrave's geo has keys set to undefined, e.g. bars[].pickup)
+  return {inner:r.inner, geo:JSON.parse(JSON.stringify(r.geo)), heads, pk};
 }
 function vfWaitFonts(){
-  if(!VF()) return;
-  let n=0; const tick=()=>{
-    if(song && document.fonts.check("30px Bravura")){ vfFontOk=true; setGeom(); render(); return; }
-    if(++n<80) setTimeout(tick,100); else { vfFailed=true; render(); } };
-  tick();
+  if(!window.DojoEngrave) return;
+  DojoEngrave.whenReady(ok=>{ if(ok && song){ vfFontOk=true; setGeom(); render(); } else { vfFailed=true; render(); } });
 }
-
 // Changing only the selection: move the marks on the score instead of rebuilding it, then redo the
 // right-hand panel. The whole render() is still used when the score itself may look different.
 function selectCell(i){

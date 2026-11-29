@@ -44,7 +44,7 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 ## ファイル構成
 
 スクリプトは `<script src>` で順に読み込む普通のスクリプトで、トップレベルの `const`／`function` を全ファイルで共有する。
-読み込み順: `vendor/vexflow-bravura.js` → 書法コア(`vendor/dojo-shared/core/` の `src/pitch.js` → `src/chord.js` → `data/chord-qualities.js`) → `js/songs.js` → … → `js/app.js`。
+読み込み順: 書法コア(`vendor/dojo-shared/core/` の `src/pitch.js` → `src/time.js` → `src/key.js` → `src/chord.js` → `data/chord-qualities.js` → `src/score.js`) → 浄書の部品(`vendor/dojo-shared/engrave/` の `vendor/vexflow-bravura.js` → `src/geo.js` → `src/engrave.js`) → `js/songs.js` → … → `js/app.js`。
 モジュール（import/export）ではない。**読み込み順が依存関係**なので、`index.html` の順を変えない。
 
 | ファイル | 中身 |
@@ -53,11 +53,11 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 | `js/music.js` | 音名、コードの種類 `Q`（使う種類の id は `Q_IDS`。名前・表示・和声音・テンション・アボイドは書法コアの種類表）、コード名の読み取り `parseChord`（書法コアの `parseChord` の包み）、移調（`xp`、`setKey`、`sym`、`droot`、`dnote`）。 |
 | `js/theory.js` | 旋律とコードの判定（`roleOf`＝書法コアの `roleOf` の包み。コードの無い所の階名だけ独自、`rolesFor`、`verdict`、`isStrong`）、調と機能（`keyAt`、`analyze`）、提案（`techniques`、`harmSuggest`）。 |
 | `js/state.js` | `state`、保存、Undo（`save`、`histGo`）、枠の編集（`setChord`、`splitUnit`、`mergeNext`）。 |
-| `js/score.js` | 楽譜。VexFlow での描画 `vfSystem` と、全体の描き直し `render`。 |
+| `js/score.js` | 楽譜。曲を楽譜データにする `songScore`、浄書の部品 `DojoEngrave` で1段を描く `engraveSystem`、重ね描き `vfSystem` と、全体の描き直し `render`。 |
 | `js/guide.js` | 右のパネル。選択中の枠のバー、候補、「着地点から」（旧称：逆算）、2つのガイド（`guideHtml`＝伴奏付け、`rGuideHtml`＝リハモ）、コース（`courseHtml`、ジャンルの切り替えと土台 `genreBaseChords`）。 |
 | `js/audio.js` | Web Audio での再生（`playRange`、`tone`）。伴奏スタイル（`scheduleCell`、`STYLES`）。音は先読みの分だけ作る（`LOOKAHEAD_S`）。 |
 | `js/app.js` | 曲のメニュー、曲の入力、キー操作、凡例の用語説明、起動。 |
-| `vendor/` | VexFlow 5.0.0（同梱。編集しない）。`vendor/dojo-shared/core/` は道場シリーズの書法コアのコピー（下の「書法コア」。編集しない）。 |
+| `vendor/` | 道場シリーズの共有部品のコピー（編集しない）。`vendor/dojo-shared/core/` は書法コア（下の「書法コア」）、`vendor/dojo-shared/engrave/` は浄書の部品（下の「浄書の部品」。VexFlow 5.0.0 はこの中）。 |
 | `tools/single-file.py` | 1つの HTML にまとめる（Claude のアーティファクト公開用）。 |
 
 ## 設計の要点（壊しやすい所）
@@ -90,17 +90,22 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 - 収録曲の原曲コードに ✕（`bad`）が出ないことを、テストで見ている。
 
 **6. 楽譜**
-- 音符・臨時記号・連桁・タイは VexFlow が置く。色分けした枠、度数、ベース行はアプリ側で重ねる（`vfSystem` の `svg()`）。
-- 押した位置と枠の対応は、VexFlow が置いた音符の x 座標から作る（`x(t)`、`edge(t)`）。
+- 音符・臨時記号・連桁・タイは浄書の部品 `DojoEngrave`（VexFlow）が置く。色分けした枠、度数、ベース行はアプリ側で重ねる（`vfSystem` の `svg()`）。
+- 押した位置と枠の対応は、置かれた音符の x 座標から作る（`DojoEngrave.xAt`・`edgeAt`。楽譜データの位置は弱起の分ずれるので、曲の時刻に `song.pk` を足して渡す）。
 - 1段は4小節（楽譜の欄が 600px 未満なら2小節）。どの段も同じ横幅にして、五線の大きさを揃えている。
 
 ## 書法コア(dojo-shared)
-- 使っている版: **core 0.7.0**(`vendor/dojo-shared/core/VERSION`)。親フォルダの `dojo-shared/core/` からコピーしたもの。読み込むのは `src/pitch.js`・`src/chord.js`・`data/chord-qualities.js`。
+- 使っている版: **core 0.13.0**(`vendor/dojo-shared/core/VERSION`)。親フォルダの `dojo-shared/core/` からコピーしたもの。読み込むのは `src/pitch.js`・`src/time.js`・`src/key.js`・`src/chord.js`・`data/chord-qualities.js`・`src/score.js`(後ろの4つは浄書の部品が使う)。
 - コード名の読み取り・表示の名前・種類の id はコア(正準のコード種類表)。`Q` の id はすべてコアの表の id で、保存は id で持つ。コアにあってもこのアプリの `Q_IDS` に無い種類(`7alt`・`69` など)は「使えないコード」。
-- 旋律音の役割(和声音・テンション・アボイド・非和声音と度数の名前)はコアの `roleOf`(core 0.7.0)。和音と音は「C の枠」のまま渡す(コアは調を見ない)。
+- 旋律音の役割(和声音・テンション・アボイド・非和声音と度数の名前)はコアの `roleOf`(core 0.7.0 から)。和音と音は「C の枠」のまま渡す(コアは調を見ない)。
 - `dim` は減3和音、`dim7` は減7(D01)。前の版で入力した自分の曲(`rehamo:songs`)の `dim` は、起動時に一度だけ `dim7` に書き換える(`migrateCustomSongs`。曲に `chordsV: 2` を付ける)。
 - **コアのコピーは直接編集しない。直すときは `dojo-shared` で直して版を上げ、コピーし直す。**
 - 取り込み直す手順: `dojo-shared/core/` の `VERSION`・`CHANGELOG.md`・`src/`(`src/rules/` を含む)・`data/chord-qualities.js` と `.json` を `vendor/dojo-shared/core/` に上書きでコピー → 新しく読み込むファイルがあれば `index.html` とテスト(`test/*.mjs` の読み込み)に足す → `node --test`・`python3 tools/smoke.py`・画面の確認。コピーとアプリの変更は、dojo-shared の変更とは別のコミット。
+
+## 浄書の部品(dojo-shared engrave)
+- 使っている版: **engrave 0.1.0**(`vendor/dojo-shared/engrave/VERSION`。段階6、QUEUE T55)。設計は親フォルダの `dojo-shared/engrave/docs/DESIGN.md`。
+- `songScore()` が曲を楽譜データ(Score)にする: 1声部 `m`、綴りは `dnote`、弱起は拍子の `pickup`(位置は `start + 弱起`)、調号は表示の調、ト音記号に固定(D50)。`engraveSystem` が `layout: 'beats'` などの opts と、音ごとの色(和音に対する役割)を `style` で渡す。
+- **コピーは直接編集しない。** 取り込み直したら、dojo-shared の `engrave/tools/parity/` の RH の比較と、前後のスクリーンショットの比較(`overview/tools/pixdiff.py`)、`node --test`・`python3 tools/smoke.py` を走らせる。dojo-shared の `engrave/CHANGELOG.md` の「取り込み済みのアプリ」の RH の行も直す(別のコミット)。
 
 ## 曲データの決まり
 

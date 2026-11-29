@@ -43,11 +43,11 @@
 | `js/music.js` | 音名、コードの種類 `Q`、`parseChord`、移調（`setKey`、`xp`、`dnote`、`droot`、`sym`）、曲の読み込み `buildSong` |
 | `js/theory.js` | 役割の判定（`roleOf`、`isStrong`、`isPassing`、`verdict`）、調と機能（`keyAt`、`analyze`、`romanOf`）、提案（`techniques`、`harmSuggest`、`bassOptions`） |
 | `js/state.js` | `state`、localStorage、案、Undo、枠の編集 |
-| `js/score.js` | VexFlow で楽譜を描く（`vfSystem`、`vfEngrave`、`vfMap`）と、全体の描き直し `render` |
+| `js/score.js` | 楽譜（`songScore` で楽譜データにし、浄書の部品 `DojoEngrave` で描く `engraveSystem`、重ね描き `vfSystem`。T55）と、全体の描き直し `render` |
 | `js/guide.js` | 右のパネル：候補のタイル、着地点から、2つのガイド、フレーズと骨格の音（`phrases`、`skeletonNotes`） |
 | `js/audio.js` | Web Audio の発振器で鳴らす（`tone`、`voicing`、`playRange`） |
 | `js/app.js` | 曲のメニュー、曲の入力、用語説明、キー操作、起動 |
-| `vendor/vexflow-bravura.js` | VexFlow 5.0.0（Bravura・Academico を埋め込んだ版）。同梱していて、編集しない |
+| `vendor/dojo-shared/engrave/` | 浄書の部品（engrave 0.1.0）。VexFlow 5.0.0（Bravura・Academico を埋め込んだ版）を `vendor/` に含む。編集しない |
 | `test/theory.test.mjs` | `node --test`。`node:vm` に songs・music・theory・state を読み込んで試す（12件） |
 | `tools/smoke.py` | Playwright（Python）で全曲・両モード・全ステップを開き、候補の適用と Undo を試す |
 | `tools/single-file.py` | 上に書いた1ファイル版を作る |
