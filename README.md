@@ -23,7 +23,7 @@
 
 ## 著作権・ライセンス
 
-ライセンスは `LICENSE`、同梱している他者の著作物（VexFlow・楽譜フォント・書体）と収録曲の権利の状態は `THIRD_PARTY_NOTICES.md` を参照してください。音はブラウザ内で合成しています。
+ライセンスは `LICENSE`、同梱している他者の著作物（VexFlow・楽譜フォント・書体）と収録曲の権利の状態は `THIRD_PARTY_NOTICES.md` を参照してください。音は共通の音源（SoundFont のピアノ・エレピ・ベース。読み込めないときは発振器）で鳴らします。
 
 ## ファイル構成
 
@@ -37,9 +37,10 @@
 - `js/state.js`：状態の保存、元に戻す・やり直す、枠の編集
 - `js/score.js`：楽譜の描画
 - `js/guide.js`：右側のパネル（入門コース・ガイド・候補・着地点から）
-- `js/audio.js`：再生
+- `js/playback.js`：再生する音の列（旋律・和音・ベース。伴奏スタイル）
+- `js/audio.js`：再生（共通の音源 `DojoAudio` に音の列を渡す）
 - `js/app.js`：曲のメニュー、曲の入力、キー操作
-- `vendor/`：VexFlow と、VexFlow・Bravura・Academico のライセンス文
+- `vendor/`：道場シリーズの共有部品のコピー（書法コア・浄書の部品（VexFlow を含む）・音源）と、VexFlow・Bravura・Academico のライセンス文
 - `LICENSE`、`THIRD_PARTY_NOTICES.md`：このアプリの著作権表示と、他者の著作物の一覧
 - `test/`：理論部分とコースのお題のテスト（`node --test`）
 - `tools/single-file.py`：1つの HTML にまとめる道具（VexFlow は CDN から読み込む形になります）
