@@ -138,7 +138,7 @@ tea:{ name:"Tea for Two", bpb:4, slot:2, src:"A♭", home:"A♭", keys:[[9,15,"C
 | ファイルの読み込み・書き出し | MusicXML・MIDI は「なし」。書き出しは、コード進行を小節線つきの文字にしてクリップボードへ（`progText`、`copyText`）。読み込みは曲の入力フォームの独自の文字形式だけ（`compileForm`、`parseTok`） |
 | 言語切替 | なし（日本語のみ。README の最後に英語の段落があるだけ） |
 | 保存 | **あり**。localStorage。`store.get/set`（JSON）と、同じ働きの `store0`（`state.js`）。キーは下 |
-| PWA・オフライン | なし（manifest も Service Worker もない）。VexFlow を同梱しているので、通信がなくても楽譜は出る。Google Fonts が読めないときは端末のフォントになる |
+| PWA・オフライン | あり(2026-12-02、T70)。manifest・アイコン・sw.js(UI 基盤の雛形)。VexFlow も音源も同梱しているので、一度開けば通信がなくても楽譜が出て音も鳴る |
 | 著作権表示 | **あり**。`LICENSE`、`THIRD_PARTY_NOTICES.md`、README の「著作権・ライセンス」、`index.html` の `<footer class="foot">` |
 
 ### 楽譜表示の作り（`js/score.js`）

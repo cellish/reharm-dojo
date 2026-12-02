@@ -10,6 +10,18 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<meta name="theme-color" content="#E9EDF1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1318" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="リハモ道場">
+<script src="vendor/dojo-shared/ui/src/theme.js"></script>
+<script>
+// Set the chosen theme before the first paint (no flash). A new key, so it follows the naming rule (B8).
+DojoUI.theme.init({key:'dojo.reharm.theme.v1',bg:{light:'#E9EDF1',dark:'#0F1318'}});
+</script>
 </head>
 <body>
 
@@ -19,6 +31,7 @@
       <h1>リハモ道場 <span class="en">Reharm Dojo</span><small id="modeDesc">コードを置き換えて、メロディ音がそのコードの何度になるかを確かめる</small></h1>
       <div class="topbtns">
       <button class="btn" id="helpBtn" aria-controls="intro" aria-expanded="false">使い方</button>
+      <select id="themeSel" class="btn" aria-label="配色"><option value="auto">配色：自動</option><option value="light">配色：ライト</option><option value="dark">配色：ダーク</option></select>
       <div class="modesw" role="group" aria-label="モード">
         <button data-mode="harm" aria-pressed="false"><b>伴奏付け</b><small>旋律だけからコードを付ける</small></button>
         <button data-mode="reharm" aria-pressed="true"><b>リハモ</b><small>原曲のコードを付け替える</small></button>
@@ -148,6 +161,10 @@
 <script src="vendor/dojo-shared/engrave/vendor/vexflow-bravura.js"></script>
 <script src="vendor/dojo-shared/engrave/src/geo.js"></script>
 <script src="vendor/dojo-shared/engrave/src/engrave.js"></script>
+<script src="vendor/dojo-shared/ui/src/i18n.js"></script>
+<script src="vendor/dojo-shared/ui/src/bind.js"></script>
+<script src="vendor/dojo-shared/ui/src/store.js"></script>
+<script src="vendor/dojo-shared/ui/src/pwa.js"></script>
 <script src="js/songs.js"></script>
 <script src="js/music.js"></script>
 <script src="js/theory.js"></script>
@@ -160,5 +177,15 @@
 <script src="js/playback.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/app.js"></script>
+<script>
+// The score's note colours are read from CSS when a system is drawn (and cached), so redraw on a theme
+// change, also when the OS scheme flips while on 自動.
+DojoUI.theme.onChange(()=>{ vfCache.clear(); render(); });
+DojoUI.bindChoice(document.getElementById('themeSel'),{get:DojoUI.theme.get,set:DojoUI.theme.set,onChange:DojoUI.theme.onChange});
+// Language: the mechanism only; the app stays in Japanese for now (D53).
+DojoUI.i18n.init({key:'dojo.reharm.lang.v1',langs:['ja'],fallback:'ja'});
+// https only (not file:// nor the page inside Claude)
+DojoUI.registerSW('./sw.js');
+</script>
 </body>
 </html>

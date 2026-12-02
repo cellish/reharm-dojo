@@ -1,0 +1,48 @@
+{
+ "storage": {
+  "rehamo:songs": "[{\"id\": \"uold\", \"name\": \"古い曲\", \"bpb\": 4, \"slot\": 4, \"mode\": \"major\", \"src\": \"C\", \"origKey\": \"C\", \"pickup\": \"\", \"bars\": [\"C4:4\", \"D4:4\", \"E4:4\", \"F4:4\"], \"chords\": \"C Cdim | C#dim/E Bbdim7 | Dm7 - | G7\", \"raw\": {\"melody\": \"C4:4 | D4:4 | E4:4 | F4:4\", \"chords\": \"C Cdim |\\nC#dim/E Bbdim7 | Dm7 - | G7\", \"pickup\": \"\", \"phrases\": \"\"}}, {\"id\": \"unew\", \"name\": \"新しい曲\", \"bpb\": 4, \"slot\": 4, \"mode\": \"major\", \"src\": \"C\", \"origKey\": \"C\", \"pickup\": \"\", \"bars\": [\"C4:4\", \"D4:4\", \"E4:4\", \"F4:4\"], \"chords\": \"C Cdim | D | E | F\", \"raw\": {\"melody\": \"C4:4 | D4:4 | E4:4 | F4:4\", \"chords\": \"C Cdim | D - | E - | F -\", \"pickup\": \"\", \"phrases\": \"\"}, \"chordsV\": 2}]",
+  "rehamo:uold": "[{\"s\": 0, \"l\": 4, \"root\": \"C\", \"q\": \"dim7\"}]",
+  "rehamo:last": "\"twinkle\"",
+  "rehamo:key:twinkle": "\"G\"",
+  "rehamo:roman": "true",
+  "rehamo:mix": "30",
+  "rehamo:style": "\"bossa\"",
+  "rehamo:loop": "true",
+  "rehamo:autoplay": "false",
+  "rehamo:la": "true",
+  "rehamo:intro": "true",
+  "rehamo:htask:twinkle": "\"flow\"",
+  "rehamo:hcstep:twinkle": "3"
+ },
+ "loaded": {
+  "rehamo:autoplay": "false",
+  "rehamo:hcstep:twinkle": "3",
+  "rehamo:htask:twinkle": "\"flow\"",
+  "rehamo:intro": "true",
+  "rehamo:key:twinkle": "\"G\"",
+  "rehamo:la": "true",
+  "rehamo:last": "\"twinkle\"",
+  "rehamo:loop": "true",
+  "rehamo:mix": "30",
+  "rehamo:roman": "true",
+  "rehamo:songs": "[{\"id\":\"uold\",\"name\":\"古い曲\",\"bpb\":4,\"slot\":4,\"mode\":\"major\",\"src\":\"C\",\"origKey\":\"C\",\"pickup\":\"\",\"bars\":[\"C4:4\",\"D4:4\",\"E4:4\",\"F4:4\"],\"chords\":\"C Cdim7 | C#dim7/E Bbdim7 | Dm7 - | G7\",\"raw\":{\"melody\":\"C4:4 | D4:4 | E4:4 | F4:4\",\"chords\":\"C Cdim7 |\\nC#dim7/E Bbdim7 | Dm7 - | G7\",\"pickup\":\"\",\"phrases\":\"\"},\"chordsV\":2},{\"id\":\"unew\",\"name\":\"新しい曲\",\"bpb\":4,\"slot\":4,\"mode\":\"major\",\"src\":\"C\",\"origKey\":\"C\",\"pickup\":\"\",\"bars\":[\"C4:4\",\"D4:4\",\"E4:4\",\"F4:4\"],\"chords\":\"C Cdim | D | E | F\",\"raw\":{\"melody\":\"C4:4 | D4:4 | E4:4 | F4:4\",\"chords\":\"C Cdim | D - | E - | F -\",\"pickup\":\"\",\"phrases\":\"\"},\"chordsV\":2}]",
+  "rehamo:style": "\"bossa\"",
+  "rehamo:uold": "[{\"s\": 0, \"l\": 4, \"root\": \"C\", \"q\": \"dim7\"}]"
+ },
+ "saved": {
+  "rehamo:autoplay": "false",
+  "rehamo:harm": "false",
+  "rehamo:hp:twinkle": "{\"list\":[{\"name\":\"自分の案\",\"chords\":[{\"s\":0,\"l\":4,\"root\":null,\"q\":null},{\"s\":4,\"l\":2,\"root\":null,\"q\":null},{\"s\":6,\"l\":2,\"root\":null,\"q\":null},{\"s\":8,\"l\":2,\"root\":null,\"q\":null},{\"s\":10,\"l\":2,\"root\":null,\"q\":null},{\"s\":12,\"l\":2,\"root\":null,\"q\":null},{\"s\":14,\"l\":2,\"root\":null,\"q\":null},{\"s\":16,\"l\":2,\"root\":null,\"q\":null},{\"s\":18,\"l\":2,\"root\":null,\"q\":null},{\"s\":20,\"l\":2,\"root\":null,\"q\":null},{\"s\":22,\"l\":2,\"root\":null,\"q\":null},{\"s\":24,\"l\":2,\"root\":null,\"q\":null},{\"s\":26,\"l\":2,\"root\":null,\"q\":null},{\"s\":28,\"l\":2,\"root\":null,\"q\":null},{\"s\":30,\"l\":2,\"root\":null,\"q\":null},{\"s\":32,\"l\":4,\"root\":null,\"q\":null},{\"s\":36,\"l\":2,\"root\":null,\"q\":null},{\"s\":38,\"l\":2,\"root\":null,\"q\":null},{\"s\":40,\"l\":2,\"root\":null,\"q\":null},{\"s\":42,\"l\":2,\"root\":null,\"q\":null},{\"s\":44,\"l\":2,\"root\":null,\"q\":null},{\"s\":46,\"l\":2,\"root\":null,\"q\":null}]}],\"cur\":0}",
+  "rehamo:intro": "true",
+  "rehamo:key:twinkle": "\"D\"",
+  "rehamo:la": "true",
+  "rehamo:last": "\"uold\"",
+  "rehamo:loop": "true",
+  "rehamo:mix": "30",
+  "rehamo:p:twinkle": "{\"list\":[{\"name\":\"自分の案\",\"chords\":[{\"s\":0,\"l\":4,\"root\":\"C\",\"q\":\"\"},{\"s\":4,\"l\":2,\"root\":\"F\",\"q\":\"maj7\"},{\"s\":6,\"l\":2,\"root\":\"C\",\"q\":\"\"},{\"s\":8,\"l\":2,\"root\":\"F\",\"q\":\"\"},{\"s\":10,\"l\":2,\"root\":\"C\",\"q\":\"\"},{\"s\":12,\"l\":2,\"root\":\"G\",\"q\":\"7\"},{\"s\":14,\"l\":2,\"root\":\"C\",\"q\":\"\"},{\"s\":16,\"l\":2,\"root\":\"C\",\"q\":\"\"},{\"s\":18,\"l\":2,\"root\":\"F\",\"q\":\"\"},{\"s\":20,\"l\":2,\"root\":\"C\",\"q\":\"\"},{\"s\":22,\"l\":2,\"root\":\"G\",\"q\":\"7\"},{\"s\":24,\"l\":2,\"root\":\"C\",\"q\":\"\"},{\"s\":26,\"l\":2,\"root\":\"F\",\"q\":\"\"},{\"s\":28,\"l\":2,\"root\":\"C\",\"q\":\"\"},{\"s\":30,\"l\":2,\"root\":\"G\",\"q\":\"7\"},{\"s\":32,\"l\":4,\"root\":\"C\",\"q\":\"\"},{\"s\":36,\"l\":2,\"root\":\"F\",\"q\":\"\"},{\"s\":38,\"l\":2,\"root\":\"C\",\"q\":\"\"},{\"s\":40,\"l\":2,\"root\":\"F\",\"q\":\"\"},{\"s\":42,\"l\":2,\"root\":\"C\",\"q\":\"\"},{\"s\":44,\"l\":2,\"root\":\"G\",\"q\":\"7\"},{\"s\":46,\"l\":2,\"root\":\"C\",\"q\":\"\"}]}],\"cur\":0}",
+  "rehamo:roman": "true",
+  "rehamo:songs": "[{\"id\":\"uold\",\"name\":\"古い曲\",\"bpb\":4,\"slot\":4,\"mode\":\"major\",\"src\":\"C\",\"origKey\":\"C\",\"pickup\":\"\",\"bars\":[\"C4:4\",\"D4:4\",\"E4:4\",\"F4:4\"],\"chords\":\"C Cdim7 | C#dim7/E Bbdim7 | Dm7 - | G7\",\"raw\":{\"melody\":\"C4:4 | D4:4 | E4:4 | F4:4\",\"chords\":\"C Cdim7 |\\nC#dim7/E Bbdim7 | Dm7 - | G7\",\"pickup\":\"\",\"phrases\":\"\"},\"chordsV\":2},{\"id\":\"unew\",\"name\":\"新しい曲\",\"bpb\":4,\"slot\":4,\"mode\":\"major\",\"src\":\"C\",\"origKey\":\"C\",\"pickup\":\"\",\"bars\":[\"C4:4\",\"D4:4\",\"E4:4\",\"F4:4\"],\"chords\":\"C Cdim | D | E | F\",\"raw\":{\"melody\":\"C4:4 | D4:4 | E4:4 | F4:4\",\"chords\":\"C Cdim | D - | E - | F -\",\"pickup\":\"\",\"phrases\":\"\"},\"chordsV\":2}]",
+  "rehamo:style": "\"bossa\"",
+  "rehamo:uold": "[{\"s\": 0, \"l\": 4, \"root\": \"C\", \"q\": \"dim7\"}]"
+ }
+}

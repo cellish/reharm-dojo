@@ -9,6 +9,8 @@ const ctx = vm.createContext({ console });
 // the app's files are plain scripts sharing one global scope; load the ones that need no page
 // the shared core (vendor/dojo-shared/core) comes first, as in index.html
 for (const f of ["src/pitch.js", "src/chord.js", "data/chord-qualities.js"]) vm.runInContext(readFileSync(new URL(`vendor/dojo-shared/core/${f}`, root), "utf8"), ctx, { filename: f });
+// state.js saves through the shared DojoUI.createValue (QUEUE T70)
+vm.runInContext(readFileSync(new URL("vendor/dojo-shared/ui/src/store.js", root), "utf8"), ctx, { filename: "store.js" });
 for (const f of ["songs", "music", "theory", "state"]) vm.runInContext(readFileSync(new URL(`js/${f}.js`, root), "utf8"), ctx, { filename: f + ".js" });
 // results cross from the vm realm, so plain copies are compared
 const run = code => { const v = vm.runInContext(code, ctx); return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); };

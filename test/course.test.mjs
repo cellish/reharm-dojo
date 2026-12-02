@@ -12,6 +12,8 @@ const ctx = vm.createContext({ console, matchMedia: () => ({ matches: false }) }
 vm.runInContext("var $ = () => null, esc = s => String(s);", ctx);
 // the shared core (vendor/dojo-shared/core) comes first, as in index.html
 for (const f of ["src/pitch.js", "src/chord.js", "data/chord-qualities.js"]) vm.runInContext(readFileSync(new URL(`vendor/dojo-shared/core/${f}`, root), "utf8"), ctx, { filename: f });
+// state.js saves through the shared DojoUI.createValue (QUEUE T70)
+vm.runInContext(readFileSync(new URL("vendor/dojo-shared/ui/src/store.js", root), "utf8"), ctx, { filename: "store.js" });
 for (const f of ["songs", "music", "theory", "state", "guide"]) vm.runInContext(readFileSync(new URL(`js/${f}.js`, root), "utf8"), ctx, { filename: f + ".js" });
 const run = code => { const v = vm.runInContext(code, ctx); return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); };
 // a course starts from the original's chords (basic, harmonize) or from the genre's foundation

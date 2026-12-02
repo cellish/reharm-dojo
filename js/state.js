@@ -1,14 +1,18 @@
 // App state, saving, undo/redo, and edits to the chord cells.
 // ---------- state ----------
-function store0(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+// Saving goes through the shared DojoUI.createValue (QUEUE T70): one value per key, JSON, the keys and stored
+// strings exactly as before. A fresh one per call, so every get reads the storage as before: the keys grow per
+// song (rehamo:p:<song> ...) and resetCourse removes some of them.
+function store0(k){ return DojoUI.createValue({key:k}).get(); }
 const state = {songId:"twinkle", genre:"basic", pendingGenre:null, chords:[], sel:0, bpm:88, melOn:true, tab:"rev", harm:!!store0("rehamo:harm"), reveal:false, roman:!!store0("rehamo:roman"),
   loop:!!store0("rehamo:loop"), autoPlay:store0("rehamo:autoplay")!==false, laMinor:!!store0("rehamo:la"), mix:Number.isFinite(store0("rehamo:mix"))?store0("rehamo:mix"):50, style:store0("rehamo:style")||"auto"};
 let rev = {target:null, chain:[]};   // chain: [{i, prev}] from the target backwards
 const openTech = new Set();
 let song;
 const store = {
-  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
-  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  get(k){ return DojoUI.createValue({key:k}).get(); },
+  set(k,v){ DojoUI.createValue({key:k}).set(v); },
+  remove(k){ DojoUI.createValue({key:k}).remove(); }
 };
 // ---------- the user's songs (rehamo:songs) ----------
 // chordsV 2: a bare "dim" in the typed chords is the diminished triad (core 0.6.0, D01). Before, it meant dim7.

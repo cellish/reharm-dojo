@@ -44,7 +44,8 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 ## ファイル構成
 
 スクリプトは `<script src>` で順に読み込む普通のスクリプトで、トップレベルの `const`／`function` を全ファイルで共有する。
-読み込み順: 書法コア(`vendor/dojo-shared/core/` の `src/pitch.js` → `src/time.js` → `src/key.js` → `src/chord.js` → `data/chord-qualities.js` → `src/score.js`) → 浄書の部品(`vendor/dojo-shared/engrave/` の `vendor/vexflow-bravura.js` → `src/geo.js` → `src/engrave.js`) → `js/songs.js` → … → `js/guide.js` → 音源(`vendor/dojo-shared/audio/` の `src/schedule.js` → `src/osc.js` → `src/audio.js`。`src/worklet.js` は音源が読む) → `js/playback.js` → `js/audio.js` → `js/app.js`。
+読み込み順: 書法コア(`vendor/dojo-shared/core/` の `src/pitch.js` → `src/time.js` → `src/key.js` → `src/chord.js` → `data/chord-qualities.js` → `src/score.js`) → 浄書の部品(`vendor/dojo-shared/engrave/` の `vendor/vexflow-bravura.js` → `src/geo.js` → `src/engrave.js`) → UI 基盤(`vendor/dojo-shared/ui/` の `src/i18n.js` → `src/bind.js` → `src/store.js` → `src/pwa.js`) → `js/songs.js` → … → `js/guide.js` → 音源(`vendor/dojo-shared/audio/` の `src/schedule.js` → `src/osc.js` → `src/audio.js`。`src/worklet.js` は音源が読む) → `js/playback.js` → `js/audio.js` → `js/app.js`。
+`vendor/dojo-shared/ui/src/theme.js` だけは `<head>` で読み、描く前にテーマを決める（ちらつかないように）。
 モジュール（import/export）ではない。**読み込み順が依存関係**なので、`index.html` の順を変えない。
 
 | ファイル | 中身 |
@@ -52,14 +53,16 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 | `js/songs.js` | 収録曲 `SONGS`。旋律は小節ごとの文字列、コードは小節線で区切った文字列。コースのデータ：お題 `COURSES`（曲 → 入門 `basic`・ジャンル・伴奏付け `harm`）、ジャンルの土台 `BASIC_FOUNDATION`、完成例 `COURSE_FINALS`。 |
 | `js/music.js` | 音名、コードの種類 `Q`（使う種類の id は `Q_IDS`。名前・表示・和声音・テンション・アボイドは書法コアの種類表）、コード名の読み取り `parseChord`（書法コアの `parseChord` の包み）、移調（`xp`、`setKey`、`sym`、`droot`、`dnote`）。 |
 | `js/theory.js` | 旋律とコードの判定（`roleOf`＝書法コアの `roleOf` の包み。コードの無い所の階名だけ独自、`rolesFor`、`verdict`、`isStrong`）、調と機能（`keyAt`、`analyze`）、提案（`techniques`、`harmSuggest`）。 |
-| `js/state.js` | `state`、保存、Undo（`save`、`histGo`）、枠の編集（`setChord`、`splitUnit`、`mergeNext`）。 |
+| `js/state.js` | `state`、保存（`store.get/set/remove`。中身は UI 基盤の `DojoUI.createValue`。キーは `rehamo:` で始まる値ごとのキーのまま）、Undo（`save`、`histGo`）、枠の編集（`setChord`、`splitUnit`、`mergeNext`）。 |
 | `js/score.js` | 楽譜。曲を楽譜データにする `songScore`、浄書の部品 `DojoEngrave` で1段を描く `engraveSystem`、重ね描き `vfSystem` と、全体の描き直し `render`。 |
 | `js/guide.js` | 右のパネル。選択中の枠のバー、候補、「着地点から」（旧称：逆算）、2つのガイド（`guideHtml`＝伴奏付け、`rGuideHtml`＝リハモ）、コース（`courseHtml`、ジャンルの切り替えと土台 `genreBaseChords`）。 |
 | `js/playback.js` | **再生する音の列(純粋)**。`voicing`、伴奏スタイル `STYLES` の7種のパターン `cellEvents`、`rangeEvents`(範囲の旋律・和音・ベースを `{t, midi, dur, vel, part}` の列に)。時刻は範囲の頭から数えた秒。`test/playback.test.mjs` が、発振器の時代の `tone()` の呼び出しを記録した `test/fixtures/playback-golden.json` と同じ時刻・音高になることを確かめる。 |
 | `js/audio.js` | `DojoAudio` の `player`(パート `mel`・`chord`・`bass`)への受け渡し。`playRange`(音の列を `player.schedule` に1回で渡す。先読みは player が 150 ms 先まで自分で送る)、`stop`、メロディ/コードの割合 `setMix`、再生位置 `play.beat()`。 |
 | `js/app.js` | 曲のメニュー、曲の入力、キー操作、凡例の用語説明、起動。 |
-| `vendor/` | 道場シリーズの共有部品のコピー（編集しない）。`vendor/dojo-shared/core/` は書法コア（下の「書法コア」）、`vendor/dojo-shared/engrave/` は浄書の部品（下の「浄書の部品」。VexFlow 5.0.0 はこの中）。 |
-| `tools/single-file.py` | 1つの HTML にまとめる（Claude のアーティファクト公開用）。 |
+| `vendor/` | 道場シリーズの共有部品のコピー（編集しない）。`vendor/dojo-shared/core/` は書法コア（下の「書法コア」）、`vendor/dojo-shared/engrave/` は浄書の部品（下の「浄書の部品」。VexFlow 5.0.0 はこの中）、`vendor/dojo-shared/audio/` は音源、`vendor/dojo-shared/ui/` は UI 基盤（下の「UI 基盤」）。 |
+| `tools/single-file.py` | 1つの HTML にまとめる（Claude のアーティファクト公開用）。`<head>` のスクリプト（テーマ）はその場で取り込み、manifest とアイコンへのリンクは外す。 |
+| `tools/storage-check.py` | 保存の比較（UI 基盤に載せ替える前の版 `a78f9a0` が作った保存と、`rehamo:*` の文字列が同じか。`test/fixtures/storage/`。`--old` で前の版でも開き直す）。保存にかかわる所を変えたら走らせる。 |
+| `sw.js`・`manifest.webmanifest`・`icons/` | PWA（T70）。`sw.js` は設定 `self.DOJO_SW` だけで、中身は UI 基盤の雛形（ページ・JS・CSS はネットワーク優先、音源はキャッシュ優先、消すのは自分のキャッシュだけ）。**アプリのファイルを足したら `shell` に足し、公開のたびに `version` を上げる。** アイコンの元の絵は `icons/icon.svg`、PNG は `uv run --with playwright python tools/make-icons.py`。 |
 
 ## 設計の要点（壊しやすい所）
 
@@ -131,9 +134,16 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 ## 音源(dojo-shared audio)
 - 使っている版: **audio 0.3.0**(`vendor/dojo-shared/audio/VERSION`)。基本のセット(`dojo-basic-1.sf2`)だけ。追加のセット(チャーチオルガン。VL 用)と合成の音色は使わない。設計は親フォルダの `dojo-shared/audio/docs/DESIGN.md`。
 - パート: `mel` = ピアノ(program 0)、`chord` = エレピ(Tine、program 4。旋律のピアノと区別するため)、`bass` = アコースティックベース(program 32)。音量は `PART_VOL`、メロディ/コードのスライダーは `setMix` がパートの音量に掛ける(ベースはコード側)。ドラムは、今のアプリに無いので足していない。
-- 起動の 1.5 秒後に `player.prefetch()`(データ節約と `file://` では読まない)。RH は sw.js を持たないので、キャッシュはブラウザに任せる。SoundFont を使えない所(`file://`・Claude 上のページ・読み込みの間)は `DojoAudio` の発振器で鳴る。
+- 起動の 1.5 秒後に `player.prefetch()`(データ節約と `file://` では読まない)。`sw.js` が `assets/` を別のキャッシュ `reharm-audio` にキャッシュ優先で持つ(初めて鳴らしたときに入れる)。SoundFont を使えない所(`file://`・Claude 上のページ・読み込みの間)は `DojoAudio` の発振器で鳴る。
 - コードの音の左右の広がり(旧版は和音の音ごとに ±0.24)は、DojoAudio がパートごとの定位なので引き継いでいない。
 - 取り込み直す手順: `dojo-shared/audio/` の `VERSION`・`CHANGELOG.md`・`src/`・基本のセットの `assets/` を `vendor/dojo-shared/audio/` に上書きでコピー(古い名前のファイルは消す) → `node --test`・`python3 tools/smoke.py`・ブラウザで各スタイルの再生・ループ・止める。dojo-shared の `audio/CHANGELOG.md` の「取り込み済みのアプリ」の RH の行も直す(別のコミット)。
+
+## UI 基盤(dojo-shared ui)
+- 使っている版: **ui 0.2.0**(`vendor/dojo-shared/ui/VERSION`。`src/*.js` と `VERSION`・`CHANGELOG.md` を写す)。2026-12-02 に載せ替えた(QUEUE T70、D56 の4番目)。
+- 保存: `js/state.js` の `store`(上の表)。前の版の自分の曲の `dim` → `dim7` の移行(`migrateCustomSongs`)はそのまま。テスト(`test/*.mjs`)は state.js の前に `vendor/dojo-shared/ui/src/store.js` を読む。
+- 配色: 見出しの右の「配色：自動/ライト/ダーク」(`DojoUI.theme`、キー `dojo.reharm.theme.v1`。D54)。楽譜の色は描くときに CSS から読んで段ごとに作り置くので、テーマが変わったら `vfCache` を捨てて `render()` する(`index.html` の最後のスクリプト)。
+- 言語: 仕組みだけで日本語のみ(D53)。sw.js の登録は `DojoUI.registerSW('./sw.js')`(https のときだけ)。
+- 取り込み直す手順: `dojo-shared/ui/` の `VERSION`・`CHANGELOG.md`・`src/*.js` を上書きでコピー → `sw.js` の `version` を上げる → `node --test`・`tools/smoke.py`・`tools/storage-check.py`、ブラウザで配色・保存・オフライン。dojo-shared の `ui/CHANGELOG.md` の「取り込み済みのアプリ」の RH の行を直す(別のコミット)。
 
 ## ブランチと公開(D25)
 - 作業は `dev` ブランチで行う。`main` は公開中の版だけにする。`main` への取り込みと push は作者が頼んだときだけ。

@@ -1,0 +1,36 @@
+{
+  "name": "リハモ道場",
+  "short_name": "リハモ道場",
+  "description": "リハモ道場（Reharm Dojo）：メロディにコードを付ける練習と、コードを付け替える（リハーモナイズする）練習のためのブラウザ用ツール。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#E9EDF1",
+  "theme_color": "#0F5A5C",
+  "categories": [
+    "education",
+    "music"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

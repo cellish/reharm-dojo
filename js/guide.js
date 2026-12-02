@@ -1084,10 +1084,10 @@ function resetCourse(targetGenre){
   const g = targetGenre || state.genre;
   if(g!==state.genre) keepGenreSheet();
   leaveExample();
-  if(!state.harm) try{ localStorage.removeItem(gsheetKey(g)); }catch(e){}
+  if(!state.harm) store.remove(gsheetKey(g));
   const tk = (state.harm?"rehamo:htask:":"rehamo:task:"+g+":")+state.songId;
   const sk = (state.harm?"rehamo:hcstep:":"rehamo:cstep:"+g+":")+state.songId;
-  try{ localStorage.removeItem(tk); localStorage.removeItem(sk); }catch(e){}
+  store.remove(tk); store.remove(sk);
   delete cmem[tk]; delete cmem[sk];
   const flow = state.harm ? ["cad","rhythm","prim","flow","widen","color"] : (COURSES[state.songId][g]?COURSES[state.songId][g].steps:[]);
   flow.forEach(id=>delete cpick[sk+":"+id]);

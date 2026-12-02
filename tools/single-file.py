@@ -16,6 +16,14 @@ CDN = "https://cdn.jsdelivr.net/npm/vexflow@5.0.0/build/cjs/vexflow-bravura.js"
 html = html.replace('<script src="vendor/dojo-shared/engrave/vendor/vexflow-bravura.js"></script>', f'<script src="{CDN}"></script>')
 html = re.sub(r'<link rel="stylesheet" href="(css/[^"]+)">',
               lambda m: "<style>\n" + (root / m.group(1)).read_text(encoding="utf-8") + "</style>", html)
+# Scripts in <head> (the theme, which must run before the first paint) are inlined where they are, so the
+# app's scripts are not pulled up into <head> with them.
+head, body = html.split("</head>", 1)
+head = re.sub(r'<script src="(vendor/dojo-shared/[^"]+)"></script>',
+              lambda m: "<script>\n" + (root / m.group(1)).read_text(encoding="utf-8") + "</script>", head)
+html = head + "</head>" + body
+# The packed page is a single file: no manifest or icon files next to it, so drop the links to them.
+html = re.sub(r'<link rel="(?:manifest|icon|apple-touch-icon)" [^>]*>\n', "", html)
 # the app's own scripts and the shared core copy (vendor/dojo-shared) are inlined, in the page's order
 scripts = re.findall(r'<script src="((?:js|vendor/dojo-shared)/[^"]+)"></script>\n', html)
 joined = "".join((root / s).read_text(encoding="utf-8") for s in scripts)

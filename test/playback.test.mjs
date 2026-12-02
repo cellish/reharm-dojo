@@ -10,6 +10,8 @@ import { readFileSync } from "node:fs";
 const root = new URL("../", import.meta.url);
 const ctx = vm.createContext({ console });
 for (const f of ["src/pitch.js", "src/chord.js", "data/chord-qualities.js"]) vm.runInContext(readFileSync(new URL(`vendor/dojo-shared/core/${f}`, root), "utf8"), ctx, { filename: f });
+// state.js saves through the shared DojoUI.createValue (QUEUE T70)
+vm.runInContext(readFileSync(new URL("vendor/dojo-shared/ui/src/store.js", root), "utf8"), ctx, { filename: "store.js" });
 for (const f of ["songs", "music", "theory", "state", "playback"]) vm.runInContext(readFileSync(new URL(`js/${f}.js`, root), "utf8"), ctx, { filename: f + ".js" });
 const run = code => { const v = vm.runInContext(code, ctx); return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); };
 const golden = JSON.parse(readFileSync(new URL("test/fixtures/playback-golden.json", root), "utf8")).cases;

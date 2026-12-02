@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed master. Motif stays inside the central 80% so the same
+       artwork serves the maskable and apple-touch icons. -->
+  <rect width="512" height="512" fill="#0F5A5C"/>
+  <!-- staff -->
+  <g stroke="#E9EDF1" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round">
+    <line x1="96" y1="100" x2="416" y2="100"/>
+    <line x1="96" y1="140" x2="416" y2="140"/>
+    <line x1="96" y1="180" x2="416" y2="180"/>
+    <line x1="96" y1="220" x2="416" y2="220"/>
+  </g>
+  <!-- melody note in the "chord tone" green, stem down -->
+  <ellipse cx="256" cy="160" rx="32" ry="23" fill="#5DC79B" transform="rotate(-20 256 160)"/>
+  <line x1="226" y1="166" x2="226" y2="242" stroke="#5DC79B" stroke-width="9" stroke-linecap="round"/>
+  <!-- two chord blocks: current (solid) and replacement (outlined, amber) -->
+  <rect x="104" y="284" width="128" height="86" rx="14" fill="#E9EDF1"/>
+  <rect x="282" y="288" width="120" height="78" rx="12" fill="none" stroke="#F0A34E" stroke-width="12"/>
+  <!-- swap arrows between the blocks, drawn as paths -->
+  <g fill="none" stroke="#E9EDF1" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 410 H362"/>
+    <path d="M178 388 L150 410 L178 432"/>
+    <path d="M334 388 L362 410 L334 432"/>
+  </g>
+</svg>
