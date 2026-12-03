@@ -103,6 +103,7 @@ $("#edDelete").onclick=()=>{
   if(Date.now()-delArmed>3000){ delArmed=Date.now(); $("#edDelete").textContent="もう一度押すと削除します"; return; }
   store.set("rehamo:songs", customList().filter(d=>d.id!==editingId));
   delete SONGS[editingId]; closeEditor(); songOptions(); loadSong("twinkle");
+  removeSongData(editingId);
 };
 $("#edForm").addEventListener("submit",e=>{
   e.preventDefault();

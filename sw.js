@@ -5,7 +5,7 @@
 // Only this app's own caches are ever deleted (every dojo app shares the cellish.github.io origin).
 self.DOJO_SW = {
   app: 'reharm',
-  version: 1,
+  version: 2,
   shell: [
     './',
     './index.html',

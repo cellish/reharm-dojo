@@ -15,6 +15,15 @@ const store = {
   remove(k){ DojoUI.createValue({key:k}).remove(); }
 };
 // ---------- the user's songs (rehamo:songs) ----------
+// A deleted song leaves no saves behind. Its keys are rehamo:<id> and rehamo:<kind>…:<id> (plans, key, course
+// steps and tasks per genre), so they are found by name rather than listed one by one. Only ids the editor makes
+// ("u…") are accepted, so a fixed key can never match.
+function removeSongData(id){
+  if(!/^u[a-z0-9]+$/.test(id||"")) return;
+  const keys=[];
+  try{ for(let i=0;i<localStorage.length;i++) keys.push(localStorage.key(i)); }catch(e){ return; }
+  keys.filter(k=>k==="rehamo:"+id || (k.startsWith("rehamo:") && k.endsWith(":"+id))).forEach(k=>store.remove(k));
+}
 // chordsV 2: a bare "dim" in the typed chords is the diminished triad (core 0.6.0, D01). Before, it meant dim7.
 // Songs without chordsV were typed in an older version, so their bare "dim" becomes "dim7" once, in the same key
 // (older versions read dim7 the same way, so going back to one still works; it simply drops chordsV again).
