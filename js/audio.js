@@ -6,8 +6,9 @@
 // chords an electric piano (Tine, so they sit apart from the melody), the bass an acoustic bass. Volumes are
 // each part's own level; the melody/chord slider multiplies them (below).
 const PART_VOL = {mel:1, chord:0.55, bass:0.85};
+const PART_PROGRAM = {mel:0, chord:4, bass:32};
 const player = window.DojoAudio ? DojoAudio.create({base:"vendor/dojo-shared/audio/", volume:0.8, release:1.2,
-  parts:{mel:{program:0, volume:PART_VOL.mel}, chord:{program:4, volume:PART_VOL.chord}, bass:{program:32, volume:PART_VOL.bass}}}) : null;
+  parts:{mel:{program:PART_PROGRAM.mel, volume:PART_VOL.mel}, chord:{program:PART_PROGRAM.chord, volume:PART_VOL.chord}, bass:{program:PART_PROGRAM.bass, volume:PART_VOL.bass}}}) : null;
 let play=null;
 // unlock() makes the AudioContext synchronously, so calling it inside a click or key handler satisfies the
 // browsers' autoplay rule; later calls resume a suspended context. False when nothing can sound.
@@ -20,10 +21,14 @@ if(player && player.prefetch) setTimeout(()=>{ try{ player.prefetch().catch(()=>
 // Squared so the fade sounds even to the ear rather than dropping off only at the end.
 const melGain = () => Math.min(1,(100-state.mix)/50)**2;
 const chordGain = () => Math.min(1,state.mix/50)**2;
+// setPart replaces the whole setting of a part, and a setting without a program is a piano (program 0): so the
+// program goes along with every volume change. Until 2026-12-05 it did not, and the chords and the bass played
+// on the piano from the first play on (found when a slight crackle was heard on Twinkle Twinkle).
 function setMix(){
-  player.setPart("mel", {volume:PART_VOL.mel*melGain()});
+  const part = (name, gain) => player.setPart(name, {program:PART_PROGRAM[name], volume:PART_VOL[name]*gain});
+  part("mel", melGain());
   // the bass belongs to the chords
-  player.setPart("chord", {volume:PART_VOL.chord*chordGain()}); player.setPart("bass", {volume:PART_VOL.bass*chordGain()});
+  part("chord", chordGain()); part("bass", chordGain());
 }
 function activeStyle(mode){
   if(state.style && state.style!=="auto") return state.style;

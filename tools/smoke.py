@@ -95,6 +95,10 @@ with sync_playwright() as p:
     loop = ev("[!!play, passes.length, passes[passes.length-1], state.chords.length]")
     if not loop[0] or loop[1] < 3 or loop[2][1] != loop[3]:
         errs.append(f"repeat after merge/split: playing {loop[0]}, passes {loop[1]}, last pass {loop[2]}, cells {loop[3]}")
+    # the chords and the bass keep their own timbres (electric piano, acoustic bass) after setMix
+    progs = ev("(() => { const got = {}; const sp = player.setPart; player.setPart = (n, c) => { got[n] = c.program; return sp.call(player, n, c); }; setMix(); player.setPart = sp; return got; })()")
+    if progs != {"mel": 0, "chord": 4, "bass": 32}:
+        errs.append(f"setMix changed the parts' timbres: {progs}")
     ev("stop(); rangeEvents=pr0; state.loop=false; state.bpm=88; histGo(-1); histGo(-1)")
     # selectCell only moves the selection marks: the sheet must equal a full render() afterwards
     sheet = "$('#sheet').innerHTML.replace(/vf-auto\\d+/g,'')"
