@@ -62,3 +62,23 @@ test("every part and style is known to the player", () => {
     assert.ok(new Set(ev.map(e => e.part)).size === 3, st + ": melody, chords and bass");
   }
 });
+
+// The playback clock stops handing notes over at the range's end (b1), so every note must start before it;
+// and the beats rangeBeats gives must come back to rangeEvents' seconds (QUEUE T91).
+test("every note starts before the range's end, and rangeBeats keeps the times", () => {
+  let n = 0;
+  for (const id of run("Object.keys(SONGS)")) for (const style of run("[...STYLES]")) for (const startBeat of [undefined, 1.5]) {
+    load(id, "C", 100);
+    const len = run("state.chords.length");
+    const o = JSON.stringify({ bpm: 100, style, melOn: true, startBeat });
+    const r = run(`rangeEvents(0,${len},state.chords,${o})`), b = run(`rangeBeats(rangeEvents(0,${len},state.chords,${o}), 100)`);
+    assert.equal(b.length, r.events.length);
+    r.events.forEach((e, i) => {
+      assert.ok(b[i].beat < r.b1 - 1e-9, `${id} ${style}: a note at beat ${b[i].beat} >= end ${r.b1}`);
+      assert.ok(Math.abs((b[i].beat - r.b0) * 60 / 100 - e.t) < 1e-9);
+      assert.deepEqual([b[i].dur, b[i].midi, b[i].vel, b[i].part], [e.dur, e.midi, e.vel, e.part]);
+    });
+    n += b.length;
+  }
+  assert.ok(n > 20000, `notes ${n}`);
+});

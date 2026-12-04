@@ -5,7 +5,7 @@
 // Only this app's own caches are ever deleted (every dojo app shares the cellish.github.io origin).
 self.DOJO_SW = {
   app: 'reharm',
-  version: 3,
+  version: 4,
   shell: [
     './',
     './index.html',
@@ -34,6 +34,7 @@ self.DOJO_SW = {
     './js/guide.js',
     './vendor/dojo-shared/audio/src/schedule.js',
     './vendor/dojo-shared/audio/src/osc.js',
+    './vendor/dojo-shared/audio/src/clock.js',
     './vendor/dojo-shared/audio/src/audio.js',
     './js/playback.js',
     './js/audio.js',

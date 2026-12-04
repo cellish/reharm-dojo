@@ -31,36 +31,43 @@ function activeStyle(mode){
   return state.genre==="basic" ? "plain" : state.genre;
 }
 function stop(){
-  if(!play) return; cancelAnimationFrame(play.raf); clearInterval(play.timer);
+  if(!play) return; cancelAnimationFrame(play.raf); play.clock.stop();
   player.stop(); play=null; markPlaying(-1); playButtons();
 }
-// startBeat: where this pass begins (a restart after a tempo or mix change begins mid-way);
-// origin: where the range began when it was first played, for the next pass when repeating.
-// The whole pass is handed to the player at once: it sends the notes on 150 ms ahead of the clock itself.
+// startBeat: where play begins (a restart after a tempo or mix change begins mid-way);
+// origin: where the range began when it was first played, where each repeat starts.
+// The shared playback clock (DojoAudio player.clock, QUEUE T91) hands the notes to the player a little ahead
+// and, when repeating, goes back to `origin` at the end beat without a gap (before T91 the player was stopped
+// and the range scheduled again once a 100 ms timer noticed the end, which left a short gap at every seam).
 function playRange(from,to,chords,mode,startBeat,origin){
   stop(); if(!ensureCtx()) return; setMix();
-  const spb=60/state.bpm, r=rangeEvents(from, to, chords, {bpm:state.bpm, style:activeStyle(mode), melOn:state.melOn, startBeat}), b0=r.b0, b1=r.b1;
-  const t0=player.now()+.06;
-  player.schedule(r.events, t0);
-  const start = origin ?? b0;
-  const me={mode,raf:0,timer:0, from,to,chords, start, end:b1, beat:()=>(player.now()-t0)/spb+b0};
+  const bpm=state.bpm, r=rangeEvents(from, to, chords, {bpm, style:activeStyle(mode), melOn:state.melOn, startBeat}), b0=r.b0, b1=r.b1;
+  const start = origin ?? b0, repeat = state.loop && !ONCE.has(mode);
+  const me={mode,raf:0, from,to,chords, start, end:b1, clock:null, beat:()=>me.clock.position().beat};
+  // Pass 0 plays from b0; each repeat plays the whole span from `start`, made when the clock first asks for it,
+  // from the cells and settings of that moment (cells may have been merged or split, the melody turned off).
+  let made={pass:0, notes:rangeBeats(r, bpm)};
+  const passNotes=k=>{ if(made.pass!==k) made={pass:k, notes:rangeBeats(repeatRange(me, bpm), bpm)}; return made.notes; };
+  me.clock=player.clock({bpm, end:b1, loop:repeat?{start, end:b1}:null,
+    source:w=>passNotes(w.pass).filter(n=>n.beat>=w.from-1e-9 && n.beat<w.to-1e-9),
+    // the clock's timer runs in hidden tabs too, where animation frames stop
+    onEnd:()=>{ if(play!==me) return; cancelAnimationFrame(me.raf); play=null; markPlaying(-1); playButtons(); }});
   play=me;
-  // returns false once this pass is over (ended, repeated, or stopped)
-  const pump=()=>{ if(play!==me) return false;
-    const beat=me.beat();
-    // repeat on the end beat; a short audition of a cell ("slot") always plays once
-    if(beat>=b1 && state.loop && !ONCE.has(mode)){ replayBeats(me, start); return false; }
-    if(beat>=b1){ clearInterval(me.timer); cancelAnimationFrame(me.raf); play=null; markPlaying(-1); playButtons(); return false; }
-    return true; };
-  // the timer notices the end (and repeats) in hidden tabs, where animation frames stop
-  me.timer=setInterval(pump, PUMP_MS);
-  const tick=()=>{ if(!pump()) return;
+  me.clock.start(b0);
+  const tick=()=>{ if(play!==me) return;
     const beat=me.beat(); markPlaying(beat>=0 && !OTHER_CELLS.has(mode) ? unitAt(beat):-1); me.raf=requestAnimationFrame(tick); };
   me.raf=requestAnimationFrame(tick); playButtons();
 }
-const PUMP_MS = 100;
-// Play the same span of beats again from startBeat. Cells may have been merged or split since the range
-// was chosen, so the cell indices are found anew from the beats (the original's cells never change).
+// The notes of one repeat: the same span of beats from p.start. Cells may have been merged or split since the
+// range was chosen, so the cell indices are found anew from the beats (the original's cells never change).
+function repeatRange(p, bpm){
+  const U = OTHER_CELLS.has(p.mode) ? p.chords : state.chords;
+  const from=U.findIndex(x=>x.s+x.l>p.start+1e-6), to=U.findIndex(x=>x.s>=p.end-1e-6);
+  return rangeEvents(Math.max(0,from), to<0?U.length:to, U, {bpm, style:activeStyle(p.mode), melOn:state.melOn, startBeat:p.start});
+}
+// Play the same span of beats again from startBeat, on a new clock (app.js: after a tempo, style or mix change,
+// whose notes rangeEvents bakes in). Cells may have been merged or split since the range was chosen, so the
+// cell indices are found anew from the beats (the original's cells never change).
 function replayBeats(p, startBeat){
   const U = OTHER_CELLS.has(p.mode) ? p.chords : state.chords;
   const from=U.findIndex(x=>x.s+x.l>p.start+1e-6), to=U.findIndex(x=>x.s>=p.end-1e-6);

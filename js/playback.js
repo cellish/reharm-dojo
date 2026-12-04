@@ -120,3 +120,8 @@ function rangeEvents(from, to, chords, o){
   out.sort((a,b)=>a.t-b.t);
   return {events:out, b0, b1};
 }
+// rangeEvents' notes with their start as a beat (b0 + seconds at the range's tempo) instead of seconds, for
+// the shared playback clock (DojoAudio player.clock, QUEUE T91): it hands the notes over by beat.
+function rangeBeats(r, bpm){
+  return r.events.map(e=>({beat:r.b0+e.t*bpm/60, dur:e.dur, midi:e.midi, vel:e.vel, part:e.part}));
+}

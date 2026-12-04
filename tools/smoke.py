@@ -84,7 +84,8 @@ with sync_playwright() as p:
     ev('$("#resetYes").click()')
     # repeat playback goes on across a merge and a split made while playing (cell indices shift)
     ev('state.harm=false; applyHarmUi(); loadSong("twinkle"); state.bpm=150; state.loop=true; state.sel=state.chords.length-3; render()')
-    ev("window.passes=[]; window.pr0=playRange; playRange=function(...a){ passes.push([a[0], a[1], a[2].length]); return pr0.apply(this, a); }; 0")
+    # each pass (the first, and each repeat the playback clock asks for) makes its notes with rangeEvents
+    ev("window.passes=[]; window.pr0=rangeEvents; rangeEvents=function(...a){ passes.push([a[0], a[1], a[2].length]); return pr0.apply(this, a); }; 0")
     # wait for each next pass (one pass is 2.4 s) rather than a fixed time, so a slow machine does not fail
     def wait_passes(k):
         try: pg.wait_for_function(f"passes.length>={k}", timeout=8000)
@@ -94,7 +95,7 @@ with sync_playwright() as p:
     loop = ev("[!!play, passes.length, passes[passes.length-1], state.chords.length]")
     if not loop[0] or loop[1] < 3 or loop[2][1] != loop[3]:
         errs.append(f"repeat after merge/split: playing {loop[0]}, passes {loop[1]}, last pass {loop[2]}, cells {loop[3]}")
-    ev("stop(); playRange=pr0; state.loop=false; state.bpm=88; histGo(-1); histGo(-1)")
+    ev("stop(); rangeEvents=pr0; state.loop=false; state.bpm=88; histGo(-1); histGo(-1)")
     # selectCell only moves the selection marks: the sheet must equal a full render() afterwards
     sheet = "$('#sheet').innerHTML.replace(/vf-auto\\d+/g,'')"
     for harm in (False, True):
