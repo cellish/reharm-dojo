@@ -8,10 +8,13 @@
 // because DojoAudio pans per part.
 // The voicing and patterns read the key shift xp and the chord tables from music.js and theory.js.
 const note = (out, midi, t, dur, part, vel=1) => out.push({t, midi, dur, vel:Math.min(1, vel), part});
-function voicing(c, prevUps){
+// The author's rule (2026-12-05): with a bass the chords are rootless; chords without a bass keep the root.
+// Every style here has a bass, so withBass is true; a slash chord keeps its root in the chord, because the bass
+// plays the other note. (Before, triads kept their root and only chords of four or more notes dropped it.)
+function voicing(c, prevUps, withBass=true){
   const r=mod(rootPc(c.root)+xp.semis), ivs=Object.keys(Q[c.q].ct).map(Number);
   const bass=40+mod(bassPc(c)+xp.semis-4);
-  const keepRoot = ivs.length<4 || (c.bass && rootPc(c.bass)!==rootPc(c.root));
+  const keepRoot = !withBass || (c.bass && rootPc(c.bass)!==rootPc(c.root));
   const pcs=(keepRoot?ivs:ivs.filter(x=>x!==0)).map(iv=>mod(r+iv));
   // Smooth voice leading: place each chord tone near the previous chord's center (within C3..G4)
   const center = prevUps && prevUps.length ? prevUps.reduce((a,m)=>a+m,0)/prevUps.length : 57;

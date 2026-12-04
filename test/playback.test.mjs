@@ -18,23 +18,41 @@ const golden = JSON.parse(readFileSync(new URL("test/fixtures/playback-golden.js
 const load = (id, key, bpm) => run(`song=buildSong(${JSON.stringify(id)}); state.songId=${JSON.stringify(id)}; state.harm=false; setKey(${JSON.stringify(key)}); state.chords=origUnits(); state.bpm=${bpm}; null`);
 const events = (from, to, o) => run(`rangeEvents(${from},${to},state.chords,${JSON.stringify(o)}).events`);
 
-test("every style plays what the oscillator version played (times, pitches, lengths, parts, strengths)", () => {
+test("every style plays what the oscillator version played (melody and bass exactly; the chords' hits)", () => {
+  // The recording predates two changes of the author's (2026-12-05): the chords are rootless over a bass, and
+  // they never double a bass note's pitch. So the melody and the bass must be the same note for note, and each
+  // chord hit must start at the same time with the same strength and length, its notes being pitch classes the
+  // recorded chord had (fewer of them: the root is left out).
   const styles = new Set();
+  const cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || (a[3] < b[3] ? -1 : a[3] > b[3] ? 1 : 0);
+  // chord notes in hits: a hit is the notes of one strength started within 0.1 s of its first note
+  const hits = (list) => {
+    const out = [];
+    for (const n of list.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
+      const h = out[out.length - 1];
+      if (h && h.vel === n[4] && n[0] - h.t < 0.1) h.notes.push(n);
+      else out.push({ t: n[0], vel: n[4], dur: n[2], notes: [n] });
+    }
+    return out;
+  };
   for (const c of golden) {
     load(c.id, c.key, c.bpm); styles.add(c.style);
     const ev = events(c.from, c.to, { bpm: c.bpm, style: c.style, melOn: true, startBeat: c.startBeat ?? undefined });
     const label = `${c.id} ${c.key} ${c.style} cells ${c.from}-${c.to}`;
-    // same-time notes may come in another order, so both sides are sorted the same way
-    const key = e => [e[0], e[1], e[3]];
-    const cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || (a[3] < b[3] ? -1 : a[3] > b[3] ? 1 : 0);
-    // the recording predates apartFromBass (2026-12-05): it goes through the same rule before comparing
-    const old = run(`apartFromBass(${JSON.stringify(c.events.map(([t, midi, dur, part, vel]) => ({ t, midi, dur, part, vel: Math.min(1, vel) })))})`);
-    const want = old.map(e => [e.t, e.midi, e.dur, e.part, e.vel]).sort(cmp), got = ev.map(e => [e.t, e.midi, e.dur, e.part, e.vel]).sort(cmp);
-    assert.equal(ev.length, want.length, label + ": number of notes");
-    got.forEach((g, i) => {
-      const w = want[i];
-      assert.ok(Math.abs(g[0] - w[0]) < 2e-6 && g[1] === w[1] && Math.abs(g[2] - w[2]) < 2e-6 && g[3] === w[3] && Math.abs(Math.min(1, w[4]) - g[4]) < 2e-3,
-        `${label}: note ${i}: new ${JSON.stringify(g)} old ${JSON.stringify(w)}`);
+    const old = c.events.map(([t, midi, dur, part, vel]) => [t, midi, dur, part, Math.min(1, vel)]);
+    const got = ev.map(e => [e.t, e.midi, e.dur, e.part, e.vel]);
+    const same = (g, w) => Math.abs(g[0] - w[0]) < 2e-6 && g[1] === w[1] && Math.abs(g[2] - w[2]) < 2e-6 && g[3] === w[3] && Math.abs(w[4] - g[4]) < 2e-3;
+    for (const part of ["mel", "bass"]) {
+      const w = old.filter(e => e[3] === part).sort(cmp), g = got.filter(e => e[3] === part).sort(cmp);
+      assert.equal(g.length, w.length, `${label}: ${part} notes`);
+      g.forEach((x, i) => assert.ok(same(x, w[i]), `${label}: ${part} ${i}: new ${JSON.stringify(x)} old ${JSON.stringify(w[i])}`));
+    }
+    const wh = hits(old.filter(e => e[3] === "chord")), gh = hits(got.filter(e => e[3] === "chord"));
+    assert.equal(gh.length, wh.length, `${label}: chord hits`);
+    gh.forEach((h, i) => {
+      const w = wh[i], pcs = new Set(w.notes.map(n => n[1] % 12));
+      assert.ok(Math.abs(h.t - w.t) < 2e-6 && Math.abs(h.vel - w.vel) < 2e-3 && Math.abs(h.dur - w.dur) < 2e-6, `${label}: chord hit ${i}: new ${JSON.stringify(h)} old ${JSON.stringify(w)}`);
+      assert.ok(h.notes.length <= w.notes.length && h.notes.every(n => pcs.has(n[1] % 12)), `${label}: chord hit ${i} pitches ${h.notes.map(n => n[1])} vs ${w.notes.map(n => n[1])}`);
     });
   }
   assert.equal(styles.size, 7, "all seven styles are covered");
@@ -103,4 +121,22 @@ test("no chord note doubles a sounding bass note; the moved notes are an octave 
   assert.deepEqual(out.map(e => [e.part, e.midi]), [["bass", 48], ["chord", 52], ["chord", 60]]);
   const up = run(`apartFromBass([{t:0,midi:50,dur:1,part:"bass",vel:1},{t:0,midi:50,dur:1,part:"chord",vel:.9},{t:.01,midi:53,dur:1,part:"chord",vel:.9}])`);
   assert.deepEqual(up.map(e => e.midi), [50, 62, 53]);
+});
+
+// Over a bass the chords are rootless; a slash chord keeps its root (the bass plays the other note). QUEUE T91.
+test("the chords leave the root to the bass, except over a slash bass", () => {
+  let cells = 0, slash = 0;
+  for (const id of run("Object.keys(SONGS)")) for (const key of ["C", "F#"]) {
+    load(id, key, 100);
+    const vs = run(`(() => { let p = null; return state.chords.filter(u => u.root).map(u => { const v = voicing(u, p); p = v.ups; return { r: mod(rootPc(u.root) + xp.semis), sl: !!(u.bass && rootPc(u.bass) !== rootPc(u.root)), ups: v.ups }; }); })()`);
+    for (const v of vs) {
+      cells++;
+      if (v.sl) { slash++; assert.ok(v.ups.some(m => m % 12 === v.r), `${id} ${key}: a slash chord keeps its root`); }
+      else assert.ok(!v.ups.some(m => m % 12 === v.r), `${id} ${key}: root ${v.r} in ${v.ups}`);
+    }
+  }
+  assert.ok(cells > 400 && slash > 0, `cells ${cells}, slash ${slash}`);
+  // and a chord without a bass keeps it
+  load("twinkle", "C", 100);
+  assert.ok(run(`voicing({root:"C", q:""}, null, false).ups.some(m => m % 12 === 0)`));
 });
