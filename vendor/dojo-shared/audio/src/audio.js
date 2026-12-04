@@ -1,6 +1,7 @@
 /* dojo-shared audio — audio.js
  * DojoAudio.create(opts) → player: the part apps call (audio/docs/DESIGN.md 2.2).
- * Load order: schedule.js, osc.js, audio.js (worklet.js is loaded by the player itself).
+ * Load order: schedule.js, osc.js, (clock.js,) audio.js (worklet.js is loaded by the player itself;
+ * clock.js only for player.clock()).
  *
  * The player knows nothing about chords, keys or scores (D21): it takes notes as
  * {t, midi, dur, vel, part, cents} and plays them through TinySoundFont in an AudioWorklet, or
@@ -9,7 +10,7 @@
  */
 (function (root, factory) {
   const isNode = typeof module === 'object' && module.exports;
-  const deps = isNode ? Object.assign({}, require('./schedule.js'), require('./osc.js')) : root.DojoAudio;
+  const deps = isNode ? Object.assign({}, require('./schedule.js'), require('./osc.js'), require('./clock.js')) : root.DojoAudio;
   if (!deps || !deps.createPlanner || !deps.createOscEngine) throw new Error('audio.js must be loaded after schedule.js and osc.js');
   const ns = factory(deps);
   if (isNode) module.exports = ns;
@@ -17,7 +18,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (D) {
   'use strict';
 
-  const VERSION = '0.3.0';
+  const VERSION = '0.5.0';
   const DEFAULTS = {
     base: '',                          // URL of the audio/ directory, ending in '/' (e.g. 'vendor/dojo-shared/audio/')
     sf2: 'assets/dojo-basic-1.sf2',    // relative to base; numbered: see audio/docs/DESIGN.md 2.5
@@ -258,6 +259,12 @@
       const sv = synthEng && synthEng.voices ? synthEng.voices() : 0;
       if (!node || player.state !== 'sf2') return Promise.resolve({ engine: engine ? engine.kind : null, voices: osc ? osc.voices() : 0, synthVoices: sv });
       return ask({ type: 'stats' }).then((s) => Object.assign({ engine: 'sf2', synthVoices: sv }, s));
+    };
+    /* clock(opts) → a playback clock on this player (clock.js, audio 0.5.0): look-ahead, loop seams,
+     * pause/resume/seek/stop, tempo. See audio/docs/CLOCK.md. Needs src/clock.js loaded. */
+    player.clock = function (opts) {
+      if (typeof D.createClock !== 'function') throw new Error('DojoAudio: load src/clock.js before audio.js to use player.clock()');
+      return D.createClock(player, opts);
     };
     player.context = function () { return ctx; };
     player.close = function () {

@@ -2,6 +2,29 @@
 
 音の部品(`DojoAudio`)。版番号の上げ方は `../CLAUDE.md`。タグは `audio-v<版>`(例 `audio-v0.1.0`)。
 
+## 0.5.0(2026-12-05)
+QUEUE T90(D63: 先読みとくり返しの時計も audio に)。**再生の時計** `src/clock.js` を足した。設計は `docs/CLOCK.md`、今の VO・RH・RY の時計の調べは `docs/clock/apps.md`。ほかの関数の形と音は変わらない。
+
+- `player.clock(opts)` → 時計: 決まった音の列(`notes`、拍で)か窓ごとに作る関数(`source`)を、タイマー(25 ms)で 0.2 秒先まで少しずつ `schedule` に渡す。`start(beat)`・`pause()`(止めた拍を返す)・`resume()`・`seek(beat)`・`stop()`・`setTempo(bpm)`・`position({heard})`・`timeOf(beat, pass)`、`onLoop`・`onEnd`。くり返し(`loop: {start, end}`)の継ぎ目は切れ目なし。一時停止・頭出し・停止は、時計が鳴らしたパートだけを `stop(part, {hard})` で止める
+- `DojoAudio.createTransport`(時刻を引数で受ける純粋な部分)・`createClock(player, opts)`・`toBeats(events, {bpm, origin})`
+- `clock.js` は任意: `audio.js` の前に読んだときだけ `player.clock()` が使える(読まないページでは分かる例外)。読み込み順は `schedule.js` → `osc.js` → `clock.js` → `audio.js`
+- テスト `test/clock.test.js`(15件。偽の時計で、窓をまたいでも欠けない・重ならない、継ぎ目、一時停止と再開、テンポ、player の上で)。確かめ用のページ `demo/` に「6. 再生の時計」
+
+アプリ側の移し方: 今のアプリは変える所が無い(`src/` を写し直すだけでよい。版の番号が変わる)。時計を使うアプリ(RH は T91、VO は T92)は `src/clock.js` も写し、`audio.js` の前に読み込み、sw.js の `shell` に足す。
+
+## 0.4.1(2026-12-03)
+- 直した: 発振器で鳴らした打楽器(`file://` や SoundFont を読み込む前)を鳴っている途中で全部止める(`stop()`)と、例外で落ちた(打楽器の声に余韻の長さが無く、`setTargetAtTime` に NaN を渡していた。0.3.0 の「止めると今から消す」から)。打楽器の声は 0.03 秒で消える。QUEUE T74 で RY の確かめのときに見つけた
+- テスト: `test/synth.test.js` に1件(0.4.0 では落ちる)
+
+アプリ側の移し方: `src/` を写し直す(関数の形と音は変わらない)。打楽器を鳴らすアプリ(RY・VO)は写し直したほうがよい。GR・RH・VL は打楽器を鳴らさないので急がない。
+
+## 0.4.0(2026-12-02)
+QUEUE T72(D60: リズム道場の音を共通の音源に替える)。
+- **追加のセット** `assets/dojo-rhythm-1.sf2`(1.41 MB): マリンバ・ジャズギター・ミュートギターと、RY が使う打楽器の鍵(メトロノームのクリック・ベル、キック、スネア、ハイハット、ライド、カウベル、コンガ、カバサ、マラカス、クラベス、ウッドブロック、トライアングル、シェイカーなど)のドラムキット(DESIGN 2.6)。関数の形は変わらない
+- テスト: `test/wasm.test.js` に、リズムのセットの全部の鍵と3つの楽器が鳴り、鳴り始めの遅れが測った値(DESIGN 2.6)を超えないこと
+
+アプリ側の移し方: 基本のセットだけのアプリ(GR・RH・VO)と VL は、`src/` を写し直すだけでよい(版の番号だけが変わる。取り込み直さなくてもよい)。RY は `create({extra: 'assets/dojo-rhythm-1.sf2'})`、打楽器のパートは `{drums: true, slot: 1}`。
+
 ## 0.3.0(2026-11-29)
 QUEUE T59(D51 を改めた決定)。
 - **合成の音色**: パートに `synth: 'ha-organ' | 'ha-soft'` を書くと、SoundFont ではなく発振器で、ハモリ道場のオルガン・やわらかの倍音の表の音を鳴らす(ファイル不要。SoundFont の読み込みを待たずに鳴る)。予約・`noteOn`/`noteOff`・`cents`・止める・音量は SoundFont のパートと同じに使える(DESIGN 2.9)。`schedule.js` に `SYNTHS`・`SYNTH_SLOT`・`createRouter`、`osc.js` に `SYNTH_TABLES`・`synthAmps`、`player.stats()` に `synthVoices`
@@ -47,7 +70,8 @@ QUEUE T51(作者の希望、D51)。
 
 | アプリ | 取り込んだ版 | 確認手順 |
 |---|---|---|
-| GR(gradus-dojo、dev。T50・T53) | 0.2.0 | `node test/playback.test.js`(音の列と予約の時刻)。ブラウザ(http://localhost)で再生・止める・1音(Enter)・最後まで再生・「学ぶ」の「聴く」、起動のあと何も押さなくても SoundFont と wasm が先に読まれること(データ節約では読まれないこと)、sw.js を登録してオフラインで開き直しても SoundFont で鳴ること(古い名前が `<app>-audio` から消えること)、`file://` で発振器になること。手順は gradus-dojo の `CLAUDE.md`「音源」 |
-| RH(reharm-dojo、dev、2026-11-29。T56) | 0.2.0(基本のセットだけ) | `node --test test/playback.test.mjs`(音の列が、発振器の時代の `tone()` の呼び出しの記録と同じ時刻・音高・長さ・強さ)。ブラウザ(http://localhost)で7つの伴奏スタイルの再生・くり返し・止める・テンポとメロディの割合の変更が、エラー無し・`stats()` の late・dropped が 0。初めて開いて待つと先に読まれること。手順は reharm-dojo の `CLAUDE.md`「音源」 |
+| GR(gradus-dojo、dev。T50・T53・T62) | 0.3.0(2026-11-30 に 0.2.0 から) | `node test/playback.test.js`(音の列と予約の時刻)。ブラウザ(http://localhost)で再生・止める・1音(Enter)・最後まで再生・「学ぶ」の「聴く」、起動のあと何も押さなくても SoundFont と wasm が先に読まれること(データ節約では読まれないこと)、sw.js を登録してオフラインで開き直しても SoundFont で鳴ること(古い名前が `<app>-audio` から消えること)、`file://` で発振器になること。手順は gradus-dojo の `CLAUDE.md`「音源」。T62 で: `file://` で開いて長い音を鳴らし、途中で止めて 0.7 秒後の出力の大きさが 0 に近いこと(0.2.0 では止める前のほぼ同じ大きさで鳴り続けた) |
+| RH(reharm-dojo、dev、2026-11-29。T56・T62) | 0.3.0(基本のセットだけ。2026-11-30 に 0.2.0 から) | `node --test test/playback.test.mjs`(音の列が、発振器の時代の `tone()` の呼び出しの記録と同じ時刻・音高・長さ・強さ)。ブラウザ(http://localhost)で7つの伴奏スタイルの再生・くり返し・止める・テンポとメロディの割合の変更が、エラー無し・`stats()` の late・dropped が 0。初めて開いて待つと先に読まれること。手順は reharm-dojo の `CLAUDE.md`「音源」。T62 で: `file://` で開いて長い音を鳴らし、途中で止めて 0.7 秒後の出力の大きさが 0 に近いこと(0.2.0 では止める前のほぼ同じ大きさで鳴り続けた) |
 | VL(voice-leading-dojo、dev。T54・T60) | 0.3.0(追加のセット `dojo-organ-1.sf2` も。2026-11-29 に 0.2.0 から) | `node --test`(`test/playback.test.mjs`: 純正律の各音の高さが発振器のころと 0.1 セント以内、時刻と長さが同じ。`baseline/examples.json` は変わらない)。ブラウザ(http://localhost)で全体の再生・1和音・聴き比べ(平均律 → 純正律の文言が音に合わせて変わる)・止める・入力した音・音色の切り替え(オルガン・フルート・ピアノ、保存)、起動の 1.5 秒後に先に読むこと、コンソールエラー無し。T60 で: 4つの音色(チャーチオルガン・ピアノ・ハモリ道場のオルガン・やわらか)それぞれで、純正律の各音が発振器のころと 0.1 セント以内(予約の部品と、合成の2つは発振器まで)。ブラウザで4つの音色の再生・聴き比べ、保存の `flute` がオルガンになること |
-| VO(voicing-dojo、dev。T57) | 0.2.0(基本のセット) | `node --test`(`test/harness.mjs` は DojoAudio のスタブ。予約した音を `[パート, MIDI 番号, 長さ, 時刻]` で残す)。ブラウザ(http://localhost)で通しプレイ(カノン進行の全12調・96和音を外さずに結果の画面まで)、SoundFont で鳴る・間に合わなかった予約 0、CDN へのつなぎ無し、`file://` で発振器、コンソールエラー無し |
+| VO(voicing-dojo、dev。T57・T62・T75 `113fa1a`) | 0.4.1(基本のセット。2026-12-03 に 0.3.0 から) | `node --test`(`test/harness.mjs` は DojoAudio のスタブ。予約した音を `[パート, MIDI 番号, 長さ, 時刻]` で残す)。ブラウザ(http://localhost)で通しプレイ(カノン進行の全12調・96和音を外さずに結果の画面まで)、SoundFont で鳴る・間に合わなかった予約 0、CDN へのつなぎ無し、`file://` で発振器、コンソールエラー無し。T62 で: `file://` で開いて長い音を鳴らし、途中で止めて 0.7 秒後の出力の大きさが 0 に近いこと(0.2.0 では止める前のほぼ同じ大きさで鳴り続けた) |
+| RY(rhythm-dojo、dev `fdc3b62`。T72・T74 `69c544e`) | 0.4.1(基本のセットと追加のセット `dojo-rhythm-1.sf2`。T74 で 0.4.0 から) | 予約した時刻と鳴り始めの差を前の版と比べる(一定拍で 0.5 ms 以内)、遅延補正を理想のタイミングで走らせて前と同じ値、全モード・全ステップの組み立て、`file://` で発振器。新しい音色を足したら鳴り始めの遅れを測ってアプリの `PRE` に |

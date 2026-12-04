@@ -2,6 +2,16 @@
 
 書法の部品(`DojoCore`)。版番号の上げ方は `../CLAUDE.md`。タグは `core-v<版>`(例 `core-v0.1.0`)。
 
+## 0.14.0(2026-12-05)
+QUEUE T89(A10 の部品。D61・D62・D64)。伴奏・リズムの型(dojo-pattern/1)から音の列を作る `playback.js` を足した。**判定は変わらない**(ほかのファイルは版の番号だけ)。設計と決定は `core/docs/PLAYBACK.md`。
+
+- `playback.js`(新規。`pitch.js`・`chord.js` の後に読む): `checkPattern`(形を調べ、読めない形は場所と理由つきの例外)・`expandPattern(pattern, {segments, from})`(区間に打点を並べる)・`swingBeat(beat, {ratio, map})`(`offbeat`・`linear`)・`patternNotes(placed, {bpm, origin, swing, resolve})`(秒の音の列 `{t, midi, dur, vel, part}`)。打点の名札 `role` の意味は知らず、高さはアプリの `resolve` が返す(D61)
+- `bassRoles(config)`: 名札 root・fifth・third・approach の標準の答え方(D61)。設定は `rootLow`・`slash`・`fifth`(`chord` なら `noFifth` も)・`fifthTop`・`noThird`・`approach`。**標準の値は QUEUE D75 で決めるので既定値を持たない**(足りなければ名前と説明を並べた例外)
+- テスト `core/test/playback.test.js`(25件): 形と規則の1つずつ、RH の7スタイル(4/4・3/4、テンポ2つ、途中から、一部の範囲)が RH の今の規則(`core/test/helpers/rh-a10.js` に写した)と同じ音の列、RH・AD・PH の設定を `bassRoles` に渡すと今のルートと5度がそのまま出ること、隣に reharm-dojo があれば実物の `rangeEvents` との一致(全収録曲 × 7スタイル、259通り・31,788音)。型の値・規則をわざと崩すと落ちることも確かめた
+- 試作 `tools/a10/proto.js` は、比べる関数 `compare` だけを残して core の関数を使うようにした。RH・PH・VO の比べ(T76)は core 0.14.0 でも全部一致(RH 31,788音・PH 964音・VO 13,024音)
+
+アプリ側の移し方: 今は変える所は無い(使うのは RH・VO の載せ替え、QUEUE T91・T92)。使うアプリは `src/playback.js` をコピーして `chord.js` と種類表の後に読み込む。
+
 ## 0.13.0(2026-11-29)
 QUEUE T48(D48。浄書の前準備)。楽譜データに**弱起**と**省ける休符**を足した。**判定は変わらない**(GR・VL・RH の parity テストを含む `node --test` が全部通る)。**弱起の無い楽譜の MusicXML の書き出しは前と同じ文字列**(見本14ファイルが1文字ずつ同じ。GR の調性版の全解答例と厳格版の例 128 通りを、GR の `toScore` から 0.12.0 と 0.13.0 で書き出して比べ、全部同じだった)。
 

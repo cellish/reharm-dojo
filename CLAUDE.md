@@ -99,7 +99,7 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 - 1段は4小節（楽譜の欄が 600px 未満なら2小節）。どの段も同じ横幅にして、五線の大きさを揃えている。
 
 ## 書法コア(dojo-shared)
-- 使っている版: **core 0.13.0**(`vendor/dojo-shared/core/VERSION`)。親フォルダの `dojo-shared/core/` からコピーしたもの。読み込むのは `src/pitch.js`・`src/time.js`・`src/key.js`・`src/chord.js`・`data/chord-qualities.js`・`src/score.js`(後ろの4つは浄書の部品が使う)。
+- 使っている版: **core 0.14.0**(`vendor/dojo-shared/core/VERSION`)。親フォルダの `dojo-shared/core/` からコピーしたもの。読み込むのは `src/pitch.js`・`src/time.js`・`src/key.js`・`src/chord.js`・`data/chord-qualities.js`・`src/score.js`(後ろの4つは浄書の部品が使う)。
 - コード名の読み取り・表示の名前・種類の id はコア(正準のコード種類表)。`Q` の id はすべてコアの表の id で、保存は id で持つ。コアにあってもこのアプリの `Q_IDS` に無い種類(`7alt`・`69` など)は「使えないコード」。
 - 旋律音の役割(和声音・テンション・アボイド・非和声音と度数の名前)はコアの `roleOf`(core 0.7.0 から)。和音と音は「C の枠」のまま渡す(コアは調を見ない)。
 - `dim` は減3和音、`dim7` は減7(D01)。前の版で入力した自分の曲(`rehamo:songs`)の `dim` は、起動時に一度だけ `dim7` に書き換える(`migrateCustomSongs`。曲に `chordsV: 2` を付ける)。
@@ -132,7 +132,7 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 - Claude のアーティファクト版（「リハモ道場」）は、`python3 tools/single-file.py out.html` で作った1ファイルを公開する。こちらは計画担当の会話で行うので、実装担当は触らない。
 
 ## 音源(dojo-shared audio)
-- 使っている版: **audio 0.3.0**(`vendor/dojo-shared/audio/VERSION`)。基本のセット(`dojo-basic-1.sf2`)だけ。追加のセット(チャーチオルガン。VL 用)と合成の音色は使わない。設計は親フォルダの `dojo-shared/audio/docs/DESIGN.md`。
+- 使っている版: **audio 0.5.0**(`vendor/dojo-shared/audio/VERSION`)。基本のセット(`dojo-basic-1.sf2`)だけ。追加のセット(チャーチオルガン。VL 用)と合成の音色は使わない。設計は親フォルダの `dojo-shared/audio/docs/DESIGN.md`。
 - パート: `mel` = ピアノ(program 0)、`chord` = エレピ(Tine、program 4。旋律のピアノと区別するため)、`bass` = アコースティックベース(program 32)。音量は `PART_VOL`、メロディ/コードのスライダーは `setMix` がパートの音量に掛ける(ベースはコード側)。ドラムは、今のアプリに無いので足していない。
 - 起動の 1.5 秒後に `player.prefetch()`(データ節約と `file://` では読まない)。`sw.js` が `assets/` を別のキャッシュ `reharm-audio` にキャッシュ優先で持つ(初めて鳴らしたときに入れる)。SoundFont を使えない所(`file://`・Claude 上のページ・読み込みの間)は `DojoAudio` の発振器で鳴る。
 - コードの音の左右の広がり(旧版は和音の音ごとに ±0.24)は、DojoAudio がパートごとの定位なので引き継いでいない。
