@@ -109,7 +109,7 @@ function rangeEvents(from, to, chords, o){
     prevUps=v.ups;
     segments.push({s:u.s, e:u.s+u.l, u, v, next:chords[i+1]}); }
   const placed=DojoCore.expandPattern(rhPattern(o.style, song.bpb), {segments, from:b0});
-  const out=DojoCore.patternNotes(placed, {bpm:o.bpm, origin:b0, swing:isJazz?{ratio:.62}:null, resolve:rhResolve});
+  const out=apartFromBass(DojoCore.patternNotes(placed, {bpm:o.bpm, origin:b0, swing:isJazz?{ratio:.62}:null, resolve:rhResolve}));
   if(o.melOn) song.notes.forEach(n=>{
     if(n.tiedFrom && n.start>b0+1e-6) return;
     let dur=n.dur, k=n.idx; while(song.notes[k].tie && song.notes[k+1]){ k++; dur+=song.notes[k].dur; }
@@ -119,6 +119,23 @@ function rangeEvents(from, to, chords, o){
       note(out, n.midi+xp.semis, ts, Math.max(.05,te-ts), "mel"); }});
   out.sort((a,b)=>a.t-b.t);
   return {events:out, b0, b1};
+}
+// The chords and the bass are both played on the piano (the author's choice, 2026-12-05), so a chord note on the
+// very pitch of a bass note sounding at the same time doubles it on one key: such a chord note goes an octave up,
+// or is left out when the chord already has that octave (the author asked that the two never share a pitch).
+// The bass line and the rest of the voicing stay as they are. Returns a new list; the order is kept.
+function apartFromBass(events){
+  const bass=events.filter(e=>e.part==="bass");
+  const clash=(c, m)=>bass.some(b=>b.midi===m && c.t<b.t+b.dur-1e-9 && b.t<c.t+c.dur-1e-9);
+  const out=[];
+  for(const e of events){
+    if(e.part!=="chord" || !clash(e, e.midi)){ out.push(e); continue; }
+    // the other notes of the same chord hit: same strength, started within the strum (under 0.1 s)
+    const hit=events.filter(c=>c!==e && c.part==="chord" && c.vel===e.vel && Math.abs(c.t-e.t)<0.1);
+    if(hit.some(c=>c.midi===e.midi+12) || clash(e, e.midi+12)) continue;
+    out.push(Object.assign({}, e, {midi:e.midi+12}));
+  }
+  return out;
 }
 // rangeEvents' notes with their start as a beat (b0 + seconds at the range's tempo) instead of seconds, for
 // the shared playback clock (DojoAudio player.clock, QUEUE T91): it hands the notes over by beat.

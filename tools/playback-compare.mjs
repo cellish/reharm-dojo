@@ -3,6 +3,8 @@
 //   node tools/playback-compare.mjs                  # the working tree against git HEAD
 //   node tools/playback-compare.mjs --base <rev>     # … against another revision
 //   node tools/playback-compare.mjs --mutate         # break one pattern value: the comparison must fail
+//   node tools/playback-compare.mjs --through apartFromBass   # pass the base's notes through a function of the
+//                                                    # working tree first (an intended change: only it may differ)
 // Cases: every song × the seven styles × 2 keys, the whole song, from the middle of a chord, cells 2..4,
 // and a set of odd cells (short, split, empty, dim7, slash, sus4, aug) in 4/4 and 3/4. Melody on.
 // Notes are compared in the order (part, t, midi, dur): times and lengths within 2e-6 s, strengths 1e-3.
@@ -14,6 +16,7 @@ const root = new URL("../", import.meta.url);
 const args = process.argv.slice(2);
 const base = args.includes("--base") ? args[args.indexOf("--base") + 1] : "HEAD";
 const mutate = args.includes("--mutate");
+const through = args.includes("--through") ? args[args.indexOf("--through") + 1] : null;
 const read = (f) => readFileSync(new URL(f, root), "utf8");
 
 function load(playbackSrc) {
@@ -46,7 +49,8 @@ function check(label, from, to, extra = "") {
   for (const style of styles) {
     const o = `{bpm:100,style:"${style}",melOn:true${extra}}`;
     const code = `rangeEvents(${from},${to},state.chords,${o}).events`;
-    const want = before(code), got = after(code);
+    let want = before(code); const got = after(code);
+    if (through) want = after(`${through}(${JSON.stringify(want)})`);
     cases++; notes += want.length;
     const d = compare(want, got);
     if (d && bad++ < 5) console.log("DIFF", label, style, d);
@@ -70,5 +74,5 @@ for (const songId of ["twinkle", before("Object.keys(SONGS).find(id => buildSong
   setup(before, code); setup(after, code);
   check(`odd cells (${songId}, ${before("song.bpb")}/4)`, 0, 7);
 }
-console.log(`${cases} cases, ${notes} notes, ${bad} differ (base ${base}${mutate ? ", one pattern value broken" : ""})`);
+console.log(`${cases} cases, ${notes} notes, ${bad} differ (base ${base}${through ? ` through ${through}` : ""}${mutate ? ", one pattern value broken" : ""})`);
 process.exit(bad ? 1 : 0);

@@ -6,7 +6,9 @@
 // chords an electric piano (Tine, so they sit apart from the melody), the bass an acoustic bass. Volumes are
 // each part's own level; the melody/chord slider multiplies them (below).
 const PART_VOL = {mel:1, chord:0.55, bass:0.85};
-const PART_PROGRAM = {mel:0, chord:4, bass:32};
+// All three on the piano for now (the author, 2026-12-05: choosing the bass and chord sounds may come later).
+// The electric piano (4) and the acoustic bass (32) of the first plan are in the SoundFont.
+const PART_PROGRAM = {mel:0, chord:0, bass:0};
 const player = window.DojoAudio ? DojoAudio.create({base:"vendor/dojo-shared/audio/", volume:0.8, release:1.2,
   parts:{mel:{program:PART_PROGRAM.mel, volume:PART_VOL.mel}, chord:{program:PART_PROGRAM.chord, volume:PART_VOL.chord}, bass:{program:PART_PROGRAM.bass, volume:PART_VOL.bass}}}) : null;
 let play=null;
