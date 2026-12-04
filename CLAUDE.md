@@ -39,12 +39,13 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 - どちらも通らないコミットは作らない。
 - `tools/smoke.py` は Playwright（Python）と Chromium が要る。使えない環境では、その旨を実装メモに書く。
 - 理論のコード（`js/music.js` `js/theory.js`）を変えたら、テストを足す。
+- 再生する音の列（`js/playback.js`）を、音を変えないつもりで直したら、`node tools/playback-compare.mjs --base <前の版>`（全曲×7スタイル×2調の前後比較。`--mutate` で型の値を1つ崩すと落ちることも確かめられる）。
 - 見た目を変えたら、スクリーンショットを撮って自分の目で確かめる（幅 1280px と 480px）。
 
 ## ファイル構成
 
 スクリプトは `<script src>` で順に読み込む普通のスクリプトで、トップレベルの `const`／`function` を全ファイルで共有する。
-読み込み順: 書法コア(`vendor/dojo-shared/core/` の `src/pitch.js` → `src/time.js` → `src/key.js` → `src/chord.js` → `data/chord-qualities.js` → `src/score.js`) → 浄書の部品(`vendor/dojo-shared/engrave/` の `vendor/vexflow-bravura.js` → `src/geo.js` → `src/engrave.js`) → UI 基盤(`vendor/dojo-shared/ui/` の `src/i18n.js` → `src/bind.js` → `src/store.js` → `src/pwa.js`) → `js/songs.js` → … → `js/guide.js` → 音源(`vendor/dojo-shared/audio/` の `src/schedule.js` → `src/osc.js` → `src/audio.js`。`src/worklet.js` は音源が読む) → `js/playback.js` → `js/audio.js` → `js/app.js`。
+読み込み順: 書法コア(`vendor/dojo-shared/core/` の `src/pitch.js` → `src/time.js` → `src/key.js` → `src/chord.js` → `data/chord-qualities.js` → `src/playback.js` → `src/score.js`) → 浄書の部品(`vendor/dojo-shared/engrave/` の `vendor/vexflow-bravura.js` → `src/geo.js` → `src/engrave.js`) → UI 基盤(`vendor/dojo-shared/ui/` の `src/i18n.js` → `src/bind.js` → `src/store.js` → `src/pwa.js`) → `js/songs.js` → … → `js/guide.js` → 音源(`vendor/dojo-shared/audio/` の `src/schedule.js` → `src/osc.js` → `src/audio.js`。`src/worklet.js` は音源が読む) → `js/playback.js` → `js/audio.js` → `js/app.js`。
 `vendor/dojo-shared/ui/src/theme.js` だけは `<head>` で読み、描く前にテーマを決める（ちらつかないように）。
 モジュール（import/export）ではない。**読み込み順が依存関係**なので、`index.html` の順を変えない。
 
@@ -56,7 +57,7 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 | `js/state.js` | `state`、保存（`store.get/set/remove`。中身は UI 基盤の `DojoUI.createValue`。キーは `rehamo:` で始まる値ごとのキーのまま）、Undo（`save`、`histGo`）、枠の編集（`setChord`、`splitUnit`、`mergeNext`）。 |
 | `js/score.js` | 楽譜。曲を楽譜データにする `songScore`、浄書の部品 `DojoEngrave` で1段を描く `engraveSystem`、重ね描き `vfSystem` と、全体の描き直し `render`。 |
 | `js/guide.js` | 右のパネル。選択中の枠のバー、候補、「着地点から」（旧称：逆算）、2つのガイド（`guideHtml`＝伴奏付け、`rGuideHtml`＝リハモ）、コース（`courseHtml`、ジャンルの切り替えと土台 `genreBaseChords`）。 |
-| `js/playback.js` | **再生する音の列(純粋)**。`voicing`、伴奏スタイル `STYLES` の7種のパターン `cellEvents`、`rangeEvents`(範囲の旋律・和音・ベースを `{t, midi, dur, vel, part}` の列に)。時刻は範囲の頭から数えた秒。`test/playback.test.mjs` が、発振器の時代の `tone()` の呼び出しを記録した `test/fixtures/playback-golden.json` と同じ時刻・音高になることを確かめる。 |
+| `js/playback.js` | **再生する音の列(純粋)**。`voicing`、伴奏スタイル `STYLES` の7種のパターン(型のデータ `RH_PATTERNS`・`rhPattern`。並べて秒にするのは書法コアの `expandPattern`・`patternNotes`、名札の音は `rhResolve` が今の規則で答える。QUEUE T91)、`rangeEvents`(範囲の旋律・和音・ベースを `{t, midi, dur, vel, part}` の列に)。時刻は範囲の頭から数えた秒。`test/playback.test.mjs` が、発振器の時代の `tone()` の呼び出しを記録した `test/fixtures/playback-golden.json` と同じ時刻・音高になることを確かめる。 |
 | `js/audio.js` | `DojoAudio` の `player`(パート `mel`・`chord`・`bass`)への受け渡し。`playRange`(音の列を `player.schedule` に1回で渡す。先読みは player が 150 ms 先まで自分で送る)、`stop`、メロディ/コードの割合 `setMix`、再生位置 `play.beat()`。 |
 | `js/app.js` | 曲のメニュー、曲の入力、キー操作、凡例の用語説明、起動。 |
 | `vendor/` | 道場シリーズの共有部品のコピー（編集しない）。`vendor/dojo-shared/core/` は書法コア（下の「書法コア」）、`vendor/dojo-shared/engrave/` は浄書の部品（下の「浄書の部品」。VexFlow 5.0.0 はこの中）、`vendor/dojo-shared/audio/` は音源、`vendor/dojo-shared/ui/` は UI 基盤（下の「UI 基盤」）。 |
@@ -99,7 +100,7 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 - 1段は4小節（楽譜の欄が 600px 未満なら2小節）。どの段も同じ横幅にして、五線の大きさを揃えている。
 
 ## 書法コア(dojo-shared)
-- 使っている版: **core 0.14.0**(`vendor/dojo-shared/core/VERSION`)。親フォルダの `dojo-shared/core/` からコピーしたもの。読み込むのは `src/pitch.js`・`src/time.js`・`src/key.js`・`src/chord.js`・`data/chord-qualities.js`・`src/score.js`(後ろの4つは浄書の部品が使う)。
+- 使っている版: **core 0.14.0**(`vendor/dojo-shared/core/VERSION`)。親フォルダの `dojo-shared/core/` からコピーしたもの。読み込むのは `src/pitch.js`・`src/time.js`・`src/key.js`・`src/chord.js`・`data/chord-qualities.js`・`src/score.js`(後ろの4つは浄書の部品が使う)・`src/playback.js`(伴奏の型。core 0.14.0 から)。
 - コード名の読み取り・表示の名前・種類の id はコア(正準のコード種類表)。`Q` の id はすべてコアの表の id で、保存は id で持つ。コアにあってもこのアプリの `Q_IDS` に無い種類(`7alt`・`69` など)は「使えないコード」。
 - 旋律音の役割(和声音・テンション・アボイド・非和声音と度数の名前)はコアの `roleOf`(core 0.7.0 から)。和音と音は「C の枠」のまま渡す(コアは調を見ない)。
 - `dim` は減3和音、`dim7` は減7(D01)。前の版で入力した自分の曲(`rehamo:songs`)の `dim` は、起動時に一度だけ `dim7` に書き換える(`migrateCustomSongs`。曲に `chordsV: 2` を付ける)。

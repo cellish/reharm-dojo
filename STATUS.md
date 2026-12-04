@@ -36,7 +36,7 @@ os:                  # 対応 / 一部制限 / 非対応 / 未確認
 - コード名の読み取り・表示(`js/music.js`): 書法コア core 0.13.0 の `chord.js`(移調は独自実装)
 - 音の再生: 共通化済み(dojo-shared audio 0.3.0 の `DojoAudio`。音の列は `js/playback.js`)
 - 保存・配色・sw.js: 共通化済み(ui 0.2.0 の `DojoUI`。言語は仕組みだけで日本語のみ)
-- 伴奏スタイル(`js/playback.js` の `STYLES` 7種・`cellEvents`): 独自実装(音の列だけ作り、鳴らすのは共通の音源)
+- 伴奏スタイル(`js/playback.js` の `STYLES` 7種): 型のデータ `RH_PATTERNS` と書法コアの `expandPattern`・`patternNotes`(core 0.14.0、QUEUE T91)。名札の音(ベースの線・ボイシング)は RH の `rhResolve`
 ## OS / ブラウザ対応状況
 - macOS: Chrome 対応(`tools/smoke.py` が利用者の環境で通った。幅 1280px と 480px の表示を確認。2026-11 確認) / Safari 未確認
 - iOS / iPadOS: 未確認(幅 480px の表示は確認。実機の記録なし。MIDI・マイクは使わない)

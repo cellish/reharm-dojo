@@ -17,6 +17,7 @@ self.DOJO_SW = {
     './vendor/dojo-shared/core/src/key.js',
     './vendor/dojo-shared/core/src/chord.js',
     './vendor/dojo-shared/core/data/chord-qualities.js',
+    './vendor/dojo-shared/core/src/playback.js',
     './vendor/dojo-shared/core/src/score.js',
     './vendor/dojo-shared/engrave/vendor/vexflow-bravura.js',
     './vendor/dojo-shared/engrave/src/geo.js',
