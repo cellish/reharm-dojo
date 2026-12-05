@@ -1,24 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Full-bleed master. Motif stays inside the central 80% so the same
-       artwork serves the maskable and apple-touch icons. -->
-  <rect width="512" height="512" fill="#0F5A5C"/>
-  <!-- staff -->
-  <g stroke="#E9EDF1" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round">
-    <line x1="96" y1="100" x2="416" y2="100"/>
-    <line x1="96" y1="140" x2="416" y2="140"/>
-    <line x1="96" y1="180" x2="416" y2="180"/>
-    <line x1="96" y1="220" x2="416" y2="220"/>
-  </g>
-  <!-- melody note in the "chord tone" green, stem down -->
-  <ellipse cx="256" cy="160" rx="32" ry="23" fill="#5DC79B" transform="rotate(-20 256 160)"/>
-  <line x1="226" y1="166" x2="226" y2="242" stroke="#5DC79B" stroke-width="9" stroke-linecap="round"/>
-  <!-- two chord blocks: current (solid) and replacement (outlined, amber) -->
-  <rect x="104" y="284" width="128" height="86" rx="14" fill="#E9EDF1"/>
-  <rect x="282" y="288" width="120" height="78" rx="12" fill="none" stroke="#F0A34E" stroke-width="12"/>
-  <!-- swap arrows between the blocks, drawn as paths -->
-  <g fill="none" stroke="#E9EDF1" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M150 410 H362"/>
-    <path d="M178 388 L150 410 L178 432"/>
-    <path d="M334 388 L362 410 L334 432"/>
-  </g>
-</svg>
+  <!-- Full bleed; motif stays inside the central 80%. G7 crossed out, replaced by Db7 (tritone substitution). Letters are DejaVu Sans Bold outlines. Chosen in QUEUE D67 (candidate rh-2c, drawn by overview/experiments/icons/make.py). -->
+<rect width="512" height="512" fill="#0F5A5C"/><g fill="#E9EDF1" opacity=".6"><g transform="translate(62.3 208) scale(0.15000 -0.15000)"><path transform="translate(0.0 0) scale(0.48828)" d="M1530 111Q1386 41 1231.0 6.0Q1076 -29 911 -29Q538 -29 320.0 179.5Q102 388 102 745Q102 1106 324.0 1313.0Q546 1520 932 1520Q1081 1520 1217.5 1492.0Q1354 1464 1475 1409V1100Q1350 1171 1226.5 1206.0Q1103 1241 979 1241Q749 1241 624.5 1112.5Q500 984 500 745Q500 508 620.0 379.0Q740 250 961 250Q1021 250 1072.5 257.5Q1124 265 1165 281V571H930V829H1530Z"/><path transform="translate(820.8 0) scale(0.48828)" d="M137 1493H1262V1276L680 0H305L856 1210H137Z"/></g></g><path d="M96 156L262 150" stroke="#F0A34E" stroke-width="18" stroke-linecap="round"/><g fill="#F0A34E" ><g transform="translate(124.1 412) scale(0.16400 -0.16400)"><path transform="translate(0.0 0) scale(0.48828)" d="M573 1202V291H711Q947 291 1071.5 408.0Q1196 525 1196 748Q1196 970 1072.0 1086.0Q948 1202 711 1202ZM188 1493H594Q934 1493 1100.5 1444.5Q1267 1396 1386 1280Q1491 1179 1542.0 1047.0Q1593 915 1593 748Q1593 579 1542.0 446.5Q1491 314 1386 213Q1266 97 1098.0 48.5Q930 0 594 0H188Z"/><path transform="translate(830.1 0)" d="M50 800H200V455C245 495 295 515 350 515C460 515 525 445 525 345C525 215 420 120 200 -10L50 -10ZM200 330V165C310 235 370 295 370 355C370 390 345 410 310 410C270 410 232 385 200 330Z"/><path transform="translate(1400.1 0) scale(0.48828)" d="M137 1493H1262V1276L680 0H305L856 1210H137Z"/></g></g><path d="M318 130C396 134 424 186 404 244M376 224L402 250L428 220" fill="none" stroke="#E9EDF1" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>

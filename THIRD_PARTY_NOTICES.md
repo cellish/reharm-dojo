@@ -28,6 +28,10 @@
 
 アプリとしてフォントを同梱して配布するときは、これらのライセンス文も `vendor/` に加えること。
 
+## アイコン
+
+アプリのアイコン（`icons/`）は道場シリーズのために作ったもの。コード名の字は DejaVu Sans Bold（Bitstream Vera License。字の形を図形にして SVG に描き込んだ。フォントは同梱していない）。
+
 ## 1つの HTML にまとめた版
 
 `tools/single-file.py` で作る版は、VexFlow を jsDelivr（CDN）から読み込み、フォントを同梱しません。
