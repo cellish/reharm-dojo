@@ -7,7 +7,9 @@ function store0(k){ return DojoUI.createValue({key:k}).get(); }
 const state = {songId:"twinkle", genre:"basic", pendingGenre:null, chords:[], sel:0, bpm:88, melOn:true, tab:"rev", harm:!!store0("rehamo:harm"), reveal:false, roman:!!store0("rehamo:roman"),
   loop:!!store0("rehamo:loop"), autoPlay:store0("rehamo:autoplay")!==false, laMinor:!!store0("rehamo:la"), mix:Number.isFinite(store0("rehamo:mix"))?store0("rehamo:mix"):50, style:store0("rehamo:style")||"auto",
   // the playback timbres of the three parts (audio.js partTimbre; QUEUE T111)
-  timbre:store0("rehamo:timbre")};
+  timbre:store0("rehamo:timbre"),
+  // 強弱を付ける (audio.js evenVel; QUEUE T117): on unless saved as false
+  dyn:store0("rehamo:dyn")!==false};
 let rev = {target:null, chain:[]};   // chain: [{i, prev}] from the target backwards
 const openTech = new Set();
 let song;
@@ -46,8 +48,14 @@ function migrateCustomSongs(){
   if(n) store.set("rehamo:songs", out);
   return n;
 }
+// The tempo is not saved (as before): each song starts at its own default, and a tempo the user picks is kept
+// for that song until the page is closed (tempoMemo), so going back to a song finds it as it was left.
+const DEFAULT_BPM = 88, tempoMemo = {};
+function songTempo(id){ return tempoMemo[id] ?? (SONGS[id] && SONGS[id].bpm) ?? DEFAULT_BPM; }
 function loadSong(id){
   stop(); state.songId=id; song=buildSong(id);
+  state.bpm=songTempo(id);
+  if(typeof document!=="undefined" && document.getElementById("bpm")){ $("#bpm").value=state.bpm; $("#bpmOut").textContent=state.bpm; }
   const want = store.get("rehamo:key:"+id) || song.home || song.origKey || (isMinor()?"A":"C");
   const kk = KEYS_NOW().find(x=>rootPc(x[0])===rootPc(want)), k = kk?kk[0]:KEYS_NOW()[0][0];
   const isOrig = n => song.origKey && rootPc(n)===rootPc(song.origKey);

@@ -1,23 +1,24 @@
 // Built-in songs. Melodies are written bar by bar in the key given by `src` (C when absent);
 // chords are a bar-delimited string. Everything is moved to a C frame when a song is loaded.
+// bpm: the song's default tempo (the author, 2026-12-05, QUEUE T117); songs without one start at DEFAULT_BPM.
 // ---------- music data ----------
 const SONGS = {
-  twinkle:{ name:"きらきら星", bpb:4, slot:2,
+  twinkle:{ bpm:96, name:"きらきら星", bpb:4, slot:2,
     bars:["C4 C4 G4 G4","A4 A4 G4:2","F4 F4 E4 E4","D4 D4 C4:2","G4 G4 F4 F4","E4 E4 D4:2","G4 G4 F4 F4","E4 E4 D4:2","C4 C4 G4 G4","A4 A4 G4:2","F4 F4 E4 E4","D4 D4 C4:2"],
     chords:"C C | F C | F C | G7 C | C F | C G7 | C F | C G7 | C C | F C | F C | G7 C" },
-  joy:{ name:"歓喜の歌", bpb:4, slot:2, origKey:"D", home:"C",
+  joy:{ bpm:104, name:"歓喜の歌", bpb:4, slot:2, origKey:"D", home:"C",
     // Beethoven's theme (A A' B A'), after the Red Herring transcription; bar 12 anticipates bar 13's first note
     bars:["E4 E4 F4 G4","G4 F4 E4 D4","C4 C4 D4 E4","E4:1.5 D4:0.5 D4:2","E4 E4 F4 G4","G4 F4 E4 D4","C4 C4 D4 E4","D4:1.5 C4:0.5 C4:2",
           "D4 D4 E4 C4","D4 E4:0.5 F4:0.5 E4 C4","D4 E4:0.5 F4:0.5 E4 D4","C4 D4 G3 E4~","E4 E4 F4 G4","G4 F4 E4 D4","C4 C4 D4 E4","D4:1.5 C4:0.5 C4:2"],
     chords:"C | G7 | C | C G | C | G7 | C | G7 C | G7 C | G7 C | G7 C | D7 G | C | G7 | C | G7 C" },
-  jingle:{ name:"ジングルベル", bpb:4, slot:2,
+  jingle:{ bpm:146, name:"ジングルベル", bpb:4, slot:2,
     bars:["E4 E4 E4:2","E4 E4 E4:2","E4 G4 C4:1.5 D4:0.5","E4:4","F4 F4 F4:1.5 F4:0.5","F4 E4 E4 E4:0.5 E4:0.5","E4 D4 D4 E4","D4:2 G4:2",
           "E4 E4 E4:2","E4 E4 E4:2","E4 G4 C4:1.5 D4:0.5","E4:4","F4 F4 F4 F4","F4 E4 E4 E4:0.5 E4:0.5","G4 G4 F4 D4","C4:4"],
     chords:"C C | C C | C C | C C | F F | F C | D7 D7 | G7 G7 | C C | C C | C C | C C | F F | F C | G7 G7 | C C" },
-  happy:{ name:"ハッピーバースデー", bpb:3, slot:3, pickup:"G4:0.75 G4:0.25",
+  happy:{ bpm:84, name:"ハッピーバースデー", bpb:3, slot:3, pickup:"G4:0.75 G4:0.25",
     bars:["A4 G4 C5","B4:2 G4:0.75 G4:0.25","A4 G4 D5","C5:2 G4:0.75 G4:0.25","G5 E5 C5","B4 A4 F5:0.75 F5:0.25","E5 C5 D5","C5:3"],
     chords:"C | G7 | G7 | C | C7 | F | G7 | C" },
-  akatombo:{ name:"赤とんぼ", bpb:3, slot:3, origKey:"E♭",
+  akatombo:{ bpm:72, name:"赤とんぼ", bpb:3, slot:3, origKey:"E♭",
     bars:["G3:0.5 C4:0.5 C4:1.5 D4:0.5","E4:0.5 G4:0.5 C5:0.5 A4:0.5 G4","A4:0.5 C4:0.5 C4 D4","E4:2 r",
           "E4:0.5 A4:0.5 G4:1.5 A4:0.5","C5:0.5 A4:0.5 G4:0.5 A4:0.5 G4:0.5 E4:0.5","G4:0.5 E4:0.5 C4:0.5 E4:0.5 D4:0.5 C4:0.5","C4:2 r"],
     chords:"C | C | F | C | Am | F | G7 | C" },
@@ -65,7 +66,7 @@ const SONGS = {
           "Ab4:4~",
           "Ab4:2 r:2"],
     chords:"Bbm7 Eb7 | Bbm7 Eb7 | Abmaj7 Db7 | Cm7 Bdim7 | Bbm7 Eb7 | Bbm7 Eb7 | Abmaj7 Bbm7 | Cm7 Dbmaj7 | Dm7 G7 | Dm7 G7 | Cmaj7 F7 | Em7 Ebdim7 | Dm7 G7 | Dm7 G7 | Cmaj7 | Bbm7 Eb7 | Bbm7 Eb7 | Bbm7 Eb7 | Abmaj7 Db7 | Cm7 Bdim7 | Bbm7 Eb7 | Bbm7 Eb7 | Cm7b5 | F7 | Bbm7 Cm7b5 | Gb7 F7 | Adim7 Bbm7 | Cm7 Dbm6 | Ab6/C Bdim7 | Bbm7 Eb7 | Ab6 | Ab6" },
-  saints:{ name:"聖者の行進", bpb:4, slot:2, pickup:"C4 E4 F4",
+  saints:{ bpm:196, name:"聖者の行進", bpb:4, slot:2, pickup:"C4 E4 F4",
     bars:["G4:4","r C4 E4 F4","G4:4","r C4 E4 F4","G4:2 E4:2","C4:2 E4:2","D4:4","r E4 E4 D4",
           "C4:3 C4","E4:2 G4:2","G4 G4 F4:2","F4:2 E4 F4","G4:2 E4:2","C4:2 D4:2","C4:4"],
     chords:"C C | C C | C C | C C | C C | C C | G7 G7 | G7 G7 | C C | C7 C7 | F F | F F | C C | C G7 | C C" },

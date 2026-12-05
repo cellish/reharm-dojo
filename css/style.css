@@ -181,7 +181,6 @@ label.chk{display:inline-flex;gap:4px;align-items:center;font-size:13px;color:va
 .slot.small{padding:2px 2px 0}
 .slot.small .chord{font-size:15px;letter-spacing:-.02em}
 .sheet.narrow .slot.small .chord{font-size:12.5px}
-h1 .en{font-weight:500;font-size:20px;color:var(--ink-2);letter-spacing:.04em;margin-left:6px}
 .tsig{font-family:var(--f-chord);font-weight:700;font-size:23px;fill:var(--ink)}
 .deg{font-family:var(--f-chord);font-weight:700;font-size:13px}
 .deg.weak{opacity:.6}
@@ -432,7 +431,6 @@ h2{font-size:13px;font-weight:700;margin:0 0 8px;letter-spacing:.04em;color:var(
   .w-wide{display:none}
   .w-narrow{display:inline}
   .dojo-pop .dojo-opt.w-narrow{display:block}
-  h1 .en{display:none}
   .tophead{gap:10px}
   .tophead .modesw{order:5;flex-basis:100%}
   .tophead .modesw button{flex:1;justify-content:center}

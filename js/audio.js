@@ -28,6 +28,23 @@ function setTimbre(name, t){
 }
 const timbreListeners = [];
 const onTimbre = fn => { timbreListeners.push(fn); return () => { const i=timbreListeners.indexOf(fn); if(i>=0) timbreListeners.splice(i,1); }; };
+// 強弱を付ける (the ⚙, QUEUE T117; default on, saved under rehamo:dyn only as false): on, the notes keep the
+// strengths the styles and the melody give them; off, every note of a part sounds at one strength. A part on the
+// organ is always even, since an organ does not change with how hard a key is struck. The one strength is the
+// part's average over the notes of that pass, so the balance between the parts and the overall level stay as
+// they were (the velocities are 0..1 and DojoAudio scales them the same way for every note).
+function evenVel(notes){
+  const even = ["mel","chord","bass"].filter(p => !state.dyn || partTimbre(p)==="organ");
+  if(!even.length) return notes;
+  const sum={}, n={};
+  for(const x of notes) if(even.includes(x.part)){ sum[x.part]=(sum[x.part]||0)+x.vel; n[x.part]=(n[x.part]||0)+1; }
+  return notes.map(x => even.includes(x.part) ? Object.assign({}, x, {vel:sum[x.part]/n[x.part]}) : x);
+}
+function setDyn(on){
+  state.dyn = !!on;
+  if(state.dyn) store.remove("rehamo:dyn"); else store.set("rehamo:dyn", false);
+  timbreListeners.forEach(f=>f());   // the ⚙'s playback rows re-sync (they share the listeners)
+}
 const player = window.DojoAudio ? DojoAudio.create({base:"vendor/dojo-shared/audio/", volume:0.8, release:1.2,
   parts:{mel:partSetting("mel"), chord:partSetting("chord"), bass:partSetting("bass")}}) : null;
 let play=null;
@@ -75,8 +92,8 @@ function playRange(from,to,chords,mode,startBeat,origin){
   const me={mode,raf:0, from,to,chords, start, end:b1, clock:null, beat:()=>me.clock.position().beat};
   // Pass 0 plays from b0; each repeat plays the whole span from `start`, made when the clock first asks for it,
   // from the cells and settings of that moment (cells may have been merged or split, the melody turned off).
-  let made={pass:0, notes:rangeBeats(r, bpm)};
-  const passNotes=k=>{ if(made.pass!==k) made={pass:k, notes:rangeBeats(repeatRange(me, bpm), bpm)}; return made.notes; };
+  let made={pass:0, notes:evenVel(rangeBeats(r, bpm))};
+  const passNotes=k=>{ if(made.pass!==k) made={pass:k, notes:evenVel(rangeBeats(repeatRange(me, bpm), bpm))}; return made.notes; };
   me.clock=player.clock({bpm, end:b1, loop:repeat?{start, end:b1}:null,
     source:w=>passNotes(w.pass).filter(n=>n.beat>=w.from-1e-9 && n.beat<w.to-1e-9),
     // the clock's timer runs in hidden tabs too, where animation frames stop
