@@ -405,6 +405,7 @@ h2{font-size:13px;font-weight:700;margin:0 0 8px;letter-spacing:.04em;color:var(
 .modesw button{min-width:0;padding:7px 16px;align-items:center}
 .songbar{padding:8px 12px}
 .btn.icon{min-width:2.5em;text-align:center;padding-left:8px;padding-right:8px}
+#gearMenu{--dojo-gear-size:38px} /* the ⚙ (ui .dojo-gear): a square as tall as 使い方 */
 .w-narrow{display:none}
 /* menus: DojoUI.menu (vendor ui menu.css); its colours from this app's tokens */
 :root{--dojo-menu-bg:var(--sheet);--dojo-menu-line:var(--rule);--dojo-menu-ink:var(--ink);--dojo-menu-sub:var(--ink-2);--dojo-menu-soft:var(--soft);--dojo-menu-accent:var(--accent)}
