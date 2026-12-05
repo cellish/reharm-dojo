@@ -218,3 +218,15 @@ test("note roles come from the core's table, the syllable only where there is no
   assert.deepEqual(role("C", "dim", 69), { kind: "nc", label: "13" });  // A: the triad has no tensions yet
   assert.deepEqual(run(`roleOf(null, 62, {tonic:"C", pc:0, minor:false})`), { kind: "un", label: "レ" });
 });
+
+// QUEUE T118: 聖者の行進 draws its pickup as a whole first bar, but only the drawing changes. The song's
+// times stay as they were, so saved cells ({s, l} in song beats) and the course's bar numbers point to
+// the same notes as before.
+test("a pickupBar song keeps its pickup, bars and cells as with a plain pickup", () => {
+  load("saints");
+  const s = run(`({pickupBar:song.pickupBar, pk:song.pk, nbars:song.nbars, first:song.notes[0].start, bar1:song.notes.find(n=>n.start>=0).start,
+    cells:song.orig.map(u=>[u.s,u.l,u.root]).slice(0,3)})`);
+  assert.deepEqual(s, { pickupBar: true, pk: 3, nbars: 15, first: -3, bar1: 0, cells: [[0, 4, "C"], [4, 4, "C"], [8, 4, "C"]] });
+  // the other pickup songs are not padded (the author has not chosen yet)
+  for (const id of ["happy", "amazing", "greensleeves", "godrest"]) { load(id); assert.equal(run("!!song.pickupBar"), false, id); }
+});

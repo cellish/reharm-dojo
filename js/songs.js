@@ -1,6 +1,7 @@
 // Built-in songs. Melodies are written bar by bar in the key given by `src` (C when absent);
 // chords are a bar-delimited string. Everything is moved to a C frame when a song is loaded.
 // bpm: the song's default tempo (the author, 2026-12-05, QUEUE T117); songs without one start at DEFAULT_BPM.
+// pickupBar: draw the pickup as a whole first bar that opens with a rest (QUEUE T118; js/score.js padsPickup).
 // ---------- music data ----------
 const SONGS = {
   twinkle:{ bpm:96, name:"きらきら星", bpb:4, slot:2,
@@ -66,7 +67,7 @@ const SONGS = {
           "Ab4:4~",
           "Ab4:2 r:2"],
     chords:"Bbm7 Eb7 | Bbm7 Eb7 | Abmaj7 Db7 | Cm7 Bdim7 | Bbm7 Eb7 | Bbm7 Eb7 | Abmaj7 Bbm7 | Cm7 Dbmaj7 | Dm7 G7 | Dm7 G7 | Cmaj7 F7 | Em7 Ebdim7 | Dm7 G7 | Dm7 G7 | Cmaj7 | Bbm7 Eb7 | Bbm7 Eb7 | Bbm7 Eb7 | Abmaj7 Db7 | Cm7 Bdim7 | Bbm7 Eb7 | Bbm7 Eb7 | Cm7b5 | F7 | Bbm7 Cm7b5 | Gb7 F7 | Adim7 Bbm7 | Cm7 Dbm6 | Ab6/C Bdim7 | Bbm7 Eb7 | Ab6 | Ab6" },
-  saints:{ bpm:196, name:"聖者の行進", bpb:4, slot:2, pickup:"C4 E4 F4",
+  saints:{ bpm:196, name:"聖者の行進", bpb:4, slot:2, pickup:"C4 E4 F4", pickupBar:true,
     bars:["G4:4","r C4 E4 F4","G4:4","r C4 E4 F4","G4:2 E4:2","C4:2 E4:2","D4:4","r E4 E4 D4",
           "C4:3 C4","E4:2 G4:2","G4 G4 F4:2","F4:2 E4 F4","G4:2 E4:2","C4:2 D4:2","C4:4"],
     chords:"C C | C C | C C | C C | C C | C C | G7 G7 | G7 G7 | C C | C7 C7 | F F | F F | C C | C G7 | C C" },

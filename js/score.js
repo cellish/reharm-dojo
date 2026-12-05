@@ -38,17 +38,22 @@ let vfFontOk = false, vfFailed = false;
 const FIFTHS=["Cb","Gb","Db","Ab","Eb","Bb","F","C","G","D","A","E","B","F#","C#"];
 const q48 = x => DojoCore.frac(Math.round(x*48), 48);   // durations are multiples of 1/48 of a quarter (triplets, 32nds)
 let scoreMemo = null;
+// A song with pickupBar (QUEUE T118) shows its pickup as a whole first bar opening with a rest, so the
+// systems hold 4 bars each from the start. Only the drawing changes: the song's times, its bar numbers
+// (the pickup stays bar "0"), the saved cells and the playback are the same as with a plain pickup.
+const padsPickup = () => !!(song.pickupBar && song.pk);
 function songScore(){
   if(scoreMemo && scoreMemo.song===song && scoreMemo.xp===xp.name) return scoreMemo;
-  const pk=song.pk||0;
+  const pad=padsPickup(), pk=pad ? song.bpb : (song.pk||0);   // pk: the score time of the song's beat 0
   const evs=[...song.notes.map(n=>({n,start:n.start,dur:n.dur})), ...song.rests.map(r=>({rest:true,start:r.start,dur:r.dur}))]
     .sort((a,b)=>a.start-b.start);
+  if(pad) evs.unshift({rest:true, start:-song.bpb, dur:song.bpb-song.pk});
   const events=evs.map(e=>{
     const ev={t:q48(e.start+pk), dur:q48(e.dur), pitches:[]};
     if(!e.rest){ const d=dnote(e.n.midi); ev.pitches=[{step:d.oct*7+d.li, alter:d.alter}];
       if(e.n.tie) ev.tieNext=true; if(e.n.tiedFrom) ev.tieFrom=true; }
     return ev; });
-  const meter={beats:song.bpb, beatType:4}; if(pk) meter.pickup=q48(pk);
+  const meter={beats:song.bpb, beatType:4}; if(pk && !pad) meter.pickup=q48(pk);
   const sc=DojoCore.createScore({meter, keys:{tonic:DojoCore.parsePitchClass(FIFTHS[xp.sig+7]), mode:"major"}});
   sc.parts=[{id:"m", role:"given", clef:"treble", events}];   // always the treble clef (D50)
   return scoreMemo={song, xp:xp.name, sc, evs, pk};
@@ -101,11 +106,11 @@ function noteRole(e){
 // One system: DojoEngrave's SVG as a string and its geo, plus each drawn note's x and role for the degree
 // row. Only plain values, so the result can sit in vfCache.
 function engraveSystem(b0,bars,first,last,bps,col){
-  const S=songScore(), {sc, evs, pk}=S;
+  const S=songScore(), {sc, evs, pk}=S, pad=padsPickup();
   const style=(pid,i)=>{ const e=evs[i]; if(e.rest) return null; return {key:{fillStyle:col[noteRole(e).kind]||col.un}}; };
   if(!VF_CACHE) DojoEngrave.clearCache();
   const r=DojoEngrave.engrave(sc, {layout:"beats", staves:[{parts:["m"], clef:"treble"}], beatWidth:BEATW,
-    system:{from:b0+(pk?1:0), count:bars, slots:bps, first, last}, top:T, height:HB,
+    system:{from:b0+(pk&&!pad?1:0), count:bars, slots:bps, first, last}, top:T, height:HB,
     keySignature:true, timeSignature:"first", beams:"auto", softmax:VF_SOFTMAX, style});
   const heads=(r.geo.notes.m||[]).map(n=>{ const e=evs[n.ev];
     if(e.rest) return {rest:true, x:n.mid};
@@ -164,11 +169,15 @@ function render(){
   let html="", cnt={good:0,ok:0,bad:0,none:0}, changed=0, match=0, fnMatch=0;
   const ready=vfOn();
   if(!ready) html=`<p class="hint sheetmsg">${vfFailed||!VF() ? "楽譜を描く部品（VexFlow）を読み込めませんでした。通信の状態を確かめて、ページを読み込み直してください。" : "楽譜を準備しています…"}</p>`;
-  for(let b0=0; ready && b0<nb; b0+=bps){
-    const bars=Math.min(bps,nb-b0), first=b0===0, last=b0+bars>=nb, sys0=b0*bpb, sys1=(b0+bars)*bpb, pad=(bps-bars)*bpb;
+  // with a padded pickup (padsPickup), b0 counts the drawn bars, the pickup bar being 0; song bar = b0-1
+  const pb=padsPickup()?1:0, nd=nb+pb;
+  for(let b0=0; ready && b0<nd; b0+=bps){
+    const bars=Math.min(bps,nd-b0), first=b0===0, last=b0+bars>=nd, sys0=(b0-pb)*bpb, sys1=(b0-pb+bars)*bpb, pad=(bps-bars)*bpb;
     const units=state.chords.map((u,i)=>i).filter(i=>state.chords[i].s>=sys0-1e-6 && state.chords[i].s<sys1-1e-6);
     const L=vfSystem(b0,bars,first,last,bps,units), clefW=L.clefW, M=L.M;
-    html+=`<div class="sys" style="grid-template-columns:${clefW}fr ${units.map(i=>{ const u=state.chords[i]; return `${(M.edge(u.s+u.l)-M.edge(u.s)).toFixed(2)}fr`; }).join(" ")}${pad?` ${pad/bpb*L.barW}fr`:""}"><span class="lead">${b0+1}</span>`;
+    // the padded pickup bar has no cell: an empty column of its drawn width
+    const pkCol = pb && first ? `${(M.edge(0)-clefW).toFixed(2)}fr ` : "";
+    html+=`<div class="sys" style="grid-template-columns:${clefW}fr ${pkCol}${units.map(i=>{ const u=state.chords[i]; return `${(M.edge(u.s+u.l)-M.edge(u.s)).toFixed(2)}fr`; }).join(" ")}${pad?` ${pad/bpb*L.barW}fr`:""}"><span class="lead">${pb ? (first ? "" : b0) : b0+1}</span>${pkCol?`<span style="grid-row:1" aria-hidden="true"></span>`:""}`;
     units.forEach(i=>{
       const c=state.chords[i], o=origAt(i), v=verdict(rolesFor(c,i));
       cnt[v]++; const mod_=isChanged(i); if(mod_) changed++; if(state.harm && same(c,o)) match++;

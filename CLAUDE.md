@@ -99,6 +99,7 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 - 音符・臨時記号・連桁・タイは浄書の部品 `DojoEngrave`（VexFlow）が置く。色分けした枠、度数、ベース行はアプリ側で重ねる（`vfSystem` の `svg()`）。
 - 押した位置と枠の対応は、置かれた音符の x 座標から作る（`DojoEngrave.xAt`・`edgeAt`。楽譜データの位置は弱起の分ずれるので、曲の時刻に `song.pk` を足して渡す）。
 - 1段は4小節（楽譜の欄が 600px 未満なら2小節）。どの段も同じ横幅にして、五線の大きさを揃えている。
+- 曲に `pickupBar: true` があると(今は聖者の行進だけ。QUEUE T118)、弱起を1拍目が休符の完全な1小節として描き、それを含めて4小節ずつ段を作る(`padsPickup`)。描き方だけで、曲の時刻・小節の番号(弱起の小節は「0」。段の頭の番号は 4・8・12)・保存の枠・コースの参照・再生は変えない。楽譜データの位置は `start + 1小節`、`render` の `b0` は描く小節の番号(曲の小節は `b0-1`)。
 
 ## 書法コア(dojo-shared)
 - 使っている版: **core 0.14.0**(`vendor/dojo-shared/core/VERSION`)。親フォルダの `dojo-shared/core/` からコピーしたもの。読み込むのは `src/pitch.js`・`src/time.js`・`src/key.js`・`src/chord.js`・`data/chord-qualities.js`・`src/score.js`(後ろの4つは浄書の部品が使う)・`src/playback.js`(伴奏の型。core 0.14.0 から)。
