@@ -354,8 +354,6 @@ const closeMenus = () => DojoUI.menu.close();
 // ⚙ 再生の音色 (QUEUE T111): one choice per part; the menu stays open so the parts can be set one after another
 for(const [name, id] of [["mel","timbreMel"], ["chord","timbreChord"], ["bass","timbreBass"]])
   DojoUI.bindChoice($("#"+id), {get:()=>partTimbre(name), set:t=>{ setTimbre(name, t); replayLater(); }, onChange:onTimbre});
-// 強弱を付ける (QUEUE T117): the strengths are baked into the notes, so a playing range is played again from here
-DojoUI.bindChoice($("#dynSel"), {get:()=>state.dyn?"on":"off", set:v=>{ setDyn(v==="on"); replayLater(); }, onChange:onTimbre});
 
 // ---------- the play bar (D79 案A) ----------
 // ▶ 再生 plays from where どこから says, the chords 原曲 | いまの案 says; Space does the same. Neither choice

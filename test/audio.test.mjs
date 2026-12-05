@@ -62,29 +62,19 @@ test("知らない音色・パートに無い音色・壊れた保存はピア�
   assert.equal(a.mem.has("rehamo:timbre"), false);
 });
 
-// 強弱を付ける (QUEUE T117): on keeps the strengths, off evens each part to its average; the organ is always even.
+// Strengths (QUEUE T117): kept as the styles give them, except a part on the organ, evened to its average.
 const NOTES = `[{beat:0,midi:72,dur:1,vel:1,part:"mel"},{beat:1,midi:74,dur:1,vel:.6,part:"mel"},
   {beat:0,midi:60,dur:1,vel:.9,part:"chord"},{beat:.5,midi:64,dur:.5,vel:.5,part:"chord"},
   {beat:0,midi:36,dur:1,vel:1,part:"bass"},{beat:1,midi:43,dur:1,vel:.8,part:"bass"}]`;
 const vels = (a) => a.run(`evenVel(${NOTES}).map(n=>[n.part, Math.round(n.vel*1000)/1000])`);
 
-test("強弱: 既定はオンで、ピアノなら強さはそのまま(保存は書かない)", () => {
+test("強弱: ピアノのパートは強さをそのまま(保存は書かない)", () => {
   const a = load();
-  assert.equal(a.run("state.dyn"), true);
   assert.deepEqual(vels(a), [["mel", 1], ["mel", 0.6], ["chord", 0.9], ["chord", 0.5], ["bass", 1], ["bass", 0.8]]);
-  assert.equal(a.mem.has("rehamo:dyn"), false);
+  assert.deepEqual([...a.mem.keys()], []);
 });
 
-test("強弱: オフはパートごとにその平均の強さにそろえる(釣り合いを変えない)、保存は false だけ", () => {
-  const a = load();
-  a.run("setDyn(false)");
-  assert.deepEqual(vels(a), [["mel", 0.8], ["mel", 0.8], ["chord", 0.7], ["chord", 0.7], ["bass", 0.9], ["bass", 0.9]]);
-  assert.equal(a.mem.get("rehamo:dyn"), "false");
-  a.run("setDyn(true)");
-  assert.equal(a.mem.has("rehamo:dyn"), false);
-});
-
-test("強弱: オンでもオルガンのパートはそろえる", () => {
+test("強弱: オルガンのパートはその平均の強さにそろえる", () => {
   const a = load();
   a.run('setTimbre("chord","organ")');
   assert.deepEqual(vels(a), [["mel", 1], ["mel", 0.6], ["chord", 0.7], ["chord", 0.7], ["bass", 1], ["bass", 0.8]]);

@@ -28,22 +28,16 @@ function setTimbre(name, t){
 }
 const timbreListeners = [];
 const onTimbre = fn => { timbreListeners.push(fn); return () => { const i=timbreListeners.indexOf(fn); if(i>=0) timbreListeners.splice(i,1); }; };
-// 強弱を付ける (the ⚙, QUEUE T117; default on, saved under rehamo:dyn only as false): on, the notes keep the
-// strengths the styles and the melody give them; off, every note of a part sounds at one strength. A part on the
-// organ is always even, since an organ does not change with how hard a key is struck. The one strength is the
-// part's average over the notes of that pass, so the balance between the parts and the overall level stay as
-// they were (the velocities are 0..1 and DojoAudio scales them the same way for every note).
+// The notes keep the strengths the styles and the melody give them, except a part on the organ, which plays
+// every note at one strength (an organ does not change with how hard a key is struck): the part's average over
+// the notes of that pass, so the balance between the parts and the overall level stay as they were (QUEUE T117;
+// the ⚙ switch for this was tried and dropped, the author 2026-12-05).
 function evenVel(notes){
-  const even = ["mel","chord","bass"].filter(p => !state.dyn || partTimbre(p)==="organ");
+  const even = ["mel","chord","bass"].filter(p => partTimbre(p)==="organ");
   if(!even.length) return notes;
   const sum={}, n={};
   for(const x of notes) if(even.includes(x.part)){ sum[x.part]=(sum[x.part]||0)+x.vel; n[x.part]=(n[x.part]||0)+1; }
   return notes.map(x => even.includes(x.part) ? Object.assign({}, x, {vel:sum[x.part]/n[x.part]}) : x);
-}
-function setDyn(on){
-  state.dyn = !!on;
-  if(state.dyn) store.remove("rehamo:dyn"); else store.set("rehamo:dyn", false);
-  timbreListeners.forEach(f=>f());   // the ⚙'s playback rows re-sync (they share the listeners)
 }
 const player = window.DojoAudio ? DojoAudio.create({base:"vendor/dojo-shared/audio/", volume:0.8, release:1.2,
   parts:{mel:partSetting("mel"), chord:partSetting("chord"), bass:partSetting("bass")}}) : null;
@@ -101,7 +95,7 @@ function playRange(from,to,chords,mode,startBeat,origin){
   play=me;
   me.clock.start(b0);
   const tick=()=>{ if(play!==me) return;
-    const beat=me.beat(); markPlaying(beat>=0 && !OTHER_CELLS.has(mode) ? unitAt(beat):-1); me.raf=requestAnimationFrame(tick); };
+    const beat=me.beat(); markPlaying(beat>=0 ? unitAt(beat):-1); me.raf=requestAnimationFrame(tick); };
   me.raf=requestAnimationFrame(tick); playButtons();
 }
 // The notes of one repeat: the same span of beats from p.start. Cells may have been merged or split since the
@@ -119,7 +113,8 @@ function replayBeats(p, startBeat){
   const from=U.findIndex(x=>x.s+x.l>p.start+1e-6), to=U.findIndex(x=>x.s>=p.end-1e-6);
   playRange(Math.max(0,from), to<0?U.length:to, U, p.mode, startBeat, p.start);
 }
-// modes that play cells other than the open plan's (the original, another plan): no position marks on the score
+// modes that play cells other than the open plan's (the original, another plan). The score still marks where
+// they are: the open plan's cell under the playing beat (the author, 2026-12-05: playing 原曲 showed no position)
 const OTHER_CELLS = new Set(["orig","plan","plancmp"]);
 // modes that play once even when repeat is on: a cell's audition, and the course's phrase and four-bar plays
 const ONCE = new Set(["slot","corig","ccmp"]);

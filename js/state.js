@@ -7,9 +7,7 @@ function store0(k){ return DojoUI.createValue({key:k}).get(); }
 const state = {songId:"twinkle", genre:"basic", pendingGenre:null, chords:[], sel:0, bpm:88, melOn:true, tab:"rev", harm:!!store0("rehamo:harm"), reveal:false, roman:!!store0("rehamo:roman"),
   loop:!!store0("rehamo:loop"), autoPlay:store0("rehamo:autoplay")!==false, laMinor:!!store0("rehamo:la"), mix:Number.isFinite(store0("rehamo:mix"))?store0("rehamo:mix"):50, style:store0("rehamo:style")||"auto",
   // the playback timbres of the three parts (audio.js partTimbre; QUEUE T111)
-  timbre:store0("rehamo:timbre"),
-  // 強弱を付ける (audio.js evenVel; QUEUE T117): on unless saved as false
-  dyn:store0("rehamo:dyn")!==false};
+  timbre:store0("rehamo:timbre")};
 let rev = {target:null, chain:[]};   // chain: [{i, prev}] from the target backwards
 const openTech = new Set();
 let song;
