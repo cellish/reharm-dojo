@@ -5,6 +5,7 @@
 //   node tools/playback-compare.mjs --mutate         # break one pattern value: the comparison must fail
 //   node tools/playback-compare.mjs --through apartFromBass   # pass the base's notes through a function of the
 //                                                    # working tree first (an intended change: only it may differ)
+//   node tools/playback-compare.mjs --except jazz    # leave styles out (an intended change of those styles)
 // Cases: every song × the seven styles × 2 keys, the whole song, from the middle of a chord, cells 2..4,
 // a set of odd cells (short, split, empty, dim7, slash, sus4, aug) and whole-bar cells of dim7, dim, m7b5, m7, 7,
 // m6, mM7 and m9, in 4/4 and 3/4. Melody on.
@@ -18,6 +19,7 @@ const args = process.argv.slice(2);
 const base = args.includes("--base") ? args[args.indexOf("--base") + 1] : "HEAD";
 const mutate = args.includes("--mutate");
 const through = args.includes("--through") ? args[args.indexOf("--through") + 1] : null;
+const except = new Set(args.includes("--except") ? args[args.indexOf("--except") + 1].split(",") : []);
 const read = (f) => readFileSync(new URL(f, root), "utf8");
 
 function load(playbackSrc) {
@@ -44,7 +46,7 @@ function compare(want, got) {
   return null;
 }
 
-const styles = before("[...STYLES]");
+const styles = before("[...STYLES]").filter((st) => !except.has(st));
 let cases = 0, notes = 0, bad = 0;
 function check(label, from, to, extra = "") {
   for (const style of styles) {
@@ -82,5 +84,5 @@ for (const songId of ["twinkle", before("Object.keys(SONGS).find(id => buildSong
   setup(before, code2); setup(after, code2);
   check(`whole-bar walk cells (${songId}, ${bpb}/4)`, 0, 8);
 }
-console.log(`${cases} cases, ${notes} notes, ${bad} differ (base ${base}${through ? ` through ${through}` : ""}${mutate ? ", one pattern value broken" : ""})`);
+console.log(`${cases} cases, ${notes} notes, ${bad} differ (base ${base}${through ? ` through ${through}` : ""}${mutate ? ", one pattern value broken" : ""}${except.size ? `, without ${[...except].join(", ")}` : ""})`);
 process.exit(bad ? 1 : 0);

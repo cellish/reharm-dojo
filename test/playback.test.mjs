@@ -141,27 +141,74 @@ test("the chords leave the root to the bass, except over a slash bass", () => {
   assert.ok(run(`voicing({root:"C", q:""}, null, false).ups.some(m => m % 12 === 0)`));
 });
 
-test("the jazz bass is two-beat: the root on 1 and the chord's own 5th on 3 (the walk was dropped, 2026-12-05)", () => {
-  load("twinkle", "C", 100);
-  const cells = [["B", "dim7"], ["C#", "dim"], ["F#", "m7b5"], ["D", "m7"], ["G", "7"], ["E", "aug"], ["G", "7", "B"], ["F", "7sus4"]]
-    .map(([root, q, bass], k) => Object.assign({ s: k * 4, l: 4, root, q }, bass ? { bass } : {}));
-  cells.push({ s: 32, l: 2, root: "C", q: "maj7" }, { s: 34, l: 2, root: "A", q: "m7" });
-  run(`state.chords=${JSON.stringify(cells)}; null`);
-  const bass = events(0, cells.length, { bpm: 100, style: "jazz", melOn: false }).filter(e => e.part === "bass");
-  const spb = 0.6, pc = m => ((m % 12) + 12) % 12;
-  // two notes per whole-bar cell (beats 1 and 3, half notes), one per 2-beat cell
-  assert.deepEqual(bass.map(e => Math.round(e.t / spb)), [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34]);
-  assert.ok(bass.every(e => e.dur > 1.8 * spb - 1e-6 || Math.round(e.t / spb) >= 32));
-  // the 5ths: B dim7 F, C# dim G, F# m7b5 C, D m7 A, G7 D, E aug C, G7/B D (from the root, not from B), F7sus4 C
-  assert.deepEqual(bass.filter((e, i) => i % 2 === 1 && i < 16).map(e => pc(e.midi)), [5, 7, 0, 9, 2, 0, 2, 0]);
-  assert.equal(pc(bass[12].midi), 11, "a slash chord starts on its bass");
-  assert.ok(bass.every(e => e.midi >= 40 && e.midi <= 51), "in the bass's octave E2..E♭3");
+// The jazz bass walks (QUEUE D77, T97): the line the author chose on overview/experiments/rh-walk2/ ("C").
+// test/fixtures/walk-c.json holds that page's bass for its five songs (jazz, 100 bpm, original chords, home key).
+const walkFixture = JSON.parse(readFileSync(new URL("test/fixtures/walk-c.json", root), "utf8")).songs;
+const loadHome = (id) => run(`state.harm=false; song=buildSong(${JSON.stringify(id)}); setKey(song.home||song.src||"C"); state.chords=origUnits(); null`);
+const jazzBass = (o) => run(`rangeEvents(${o.from ?? 0},${o.to ?? "state.chords.length"},state.chords,${JSON.stringify(Object.assign({ bpm: 100, style: "jazz", melOn: true }, o.opts))})`);
+
+test("the jazz walk is the one the author chose (the listening page's five songs, note for note)", () => {
+  let n = 0;
+  for (const [id, w] of Object.entries(walkFixture)) {
+    loadHome(id);
+    const got = jazzBass({}).events.filter(e => e.part === "bass");
+    assert.equal(got.length, w.bass.length, id);
+    got.forEach((e, i) => {
+      const [t, midi, dur, vel] = w.bass[i];
+      assert.ok(Math.abs(e.t - t) < 1e-5 && e.midi === midi && Math.abs(e.dur - dur) < 1e-5 && Math.abs(e.vel - vel) < 1e-9, `${id} ${i}: ${JSON.stringify(e)} vs ${w.bass[i]}`);
+    });
+    n += got.length;
+  }
+  assert.ok(n > 300, `notes ${n}`);
 });
 
-test("in 3/4 the jazz bass holds the root through the bar", () => {
+test("the walk is made for the whole song: every range, start, tempo and melody switch plays the same notes", () => {
+  for (const id of run("Object.keys(SONGS)")) {
+    loadHome(id);
+    const len = run("state.chords.length"), all = jazzBass({});
+    const beats = (r, bpm = 100) => r.events.filter(e => e.part === "bass").map(e => [Math.round((r.b0 + e.t * bpm / 60) * 1e6) / 1e6 + 0, e.midi, Math.round(e.dur * bpm / 60 * 1e6) / 1e6]);
+    const whole = beats(all);
+    const inRange = (r) => whole.filter(([b]) => b >= r.b0 - 1e-6 && b < r.b1 - 1e-6);
+    for (const [from, to, startBeat] of [[2, 5], [Math.floor(len / 2), len], [0, len, 1.5], [3, len, run(`state.chords[3].s+1`)]]) {
+      if (to > len || from >= to) continue;
+      const r = jazzBass({ from, to, opts: startBeat === undefined ? {} : { startBeat } });
+      assert.deepEqual(beats(r), inRange(r), `${id} cells ${from}-${to} from ${startBeat}`);
+    }
+    assert.deepEqual(beats(jazzBass({ opts: { bpm: 160, melOn: false } }), 160), whole, `${id}: another tempo, no melody`);
+    // no bass in the pickup; the last chord holds its root to the end
+    assert.ok(whole.every(([b]) => b >= 0), `${id}: bass in the pickup`);
+    const last = run("state.chords.filter(u => u.root).pop()"), end = whole[whole.length - 1];
+    assert.ok(Math.abs(end[0] - Math.ceil(last.s - 1e-6)) < 1e-6 && Math.abs(end[0] + end[2] - (last.s + last.l)) < 1e-6, `${id}: ends on a held root`);
+  }
+});
+
+test("the walk keeps its rules over every song and key (heads on the root, steps and small leaps)", () => {
+  let notes = 0, heads = 0, leaps = 0, reps = 0, tris = 0;
+  for (const id of run("Object.keys(SONGS)")) for (const key of ["C", "E♭", "F#", "A"]) {
+    load(id, key, 100);
+    const cells = run("state.chords.filter(u => u.root).map(u => ({s:u.s, l:u.l, pc: mod(rootPc(u.bass||u.root)+xp.semis)}))");
+    const bass = run(`rangeEvents(0,state.chords.length,state.chords,{bpm:100,style:"jazz",melOn:false}).events`).filter(e => e.part === "bass");
+    bass.forEach((e, i) => {
+      notes++;
+      const beat = run("state.chords[0].s-song.pk") + e.t / 0.6;
+      const c = cells.find(x => beat >= x.s - 1e-6 && beat < x.s + x.l - 1e-6);
+      assert.ok(e.midi >= 35 && e.midi <= 53, `${id} ${key}: ${e.midi} out of B1..F3`);
+      if (c && Math.abs(beat - Math.ceil(c.s - 1e-6)) < 1e-6) { heads++; assert.equal(e.midi % 12, c.pc, `${id} ${key}: beat ${beat} is not the root`); }
+      if (i) { const d = Math.abs(e.midi - bass[i - 1].midi); if (d > 9) leaps++; if (d === 0) reps++; if (d === 6) tris++; }
+    });
+  }
+  // soft rules: rare, not never (the line weighs them against each other)
+  assert.ok(notes > 2000 && heads > 800, `notes ${notes}, heads ${heads}`);
+  assert.ok(leaps === 0, `leaps above a 6th: ${leaps}`);
+  assert.ok(reps / notes < 0.01 && tris / notes < 0.01, `repeats ${reps}, tritones ${tris} of ${notes}`);
+});
+
+test("in 3/4 the jazz bass walks three beats a bar", () => {
   const id = run("Object.keys(SONGS).find(id => buildSong(id).bpb === 3)");
   load(id, "C", 100);
-  run(`state.chords=[{s:0,l:3,root:"D",q:"m7"},{s:3,l:3,root:"G",q:"7"}]; null`);
-  const bass = events(0, 2, { bpm: 100, style: "jazz", melOn: false, startBeat: 0 }).filter(e => e.part === "bass");
-  assert.deepEqual(bass.map(e => [Math.round(e.t / 0.6), e.midi % 12]), [[0, 2], [3, 7]]);
+  run(`state.chords=[{s:0,l:3,root:"D",q:"m7"},{s:3,l:3,root:"G",q:"7"},{s:6,l:3,root:"C",q:"maj7"}]; null`);
+  const bass = events(0, 3, { bpm: 100, style: "jazz", melOn: false, startBeat: 0 }).filter(e => e.part === "bass");
+  assert.deepEqual(bass.map(e => Math.round(e.t / 0.6)), [0, 1, 2, 3, 4, 5, 6]);
+  assert.deepEqual([bass[0], bass[3], bass[6]].map(e => e.midi % 12), [2, 7, 0]);
+  assert.ok(Math.abs(bass[6].dur - 3 * 0.6) < 1e-9, "the last chord holds its root");
 });

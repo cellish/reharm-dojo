@@ -39,7 +39,8 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 - どちらも通らないコミットは作らない。
 - `tools/smoke.py` は Playwright（Python）と Chromium が要る。使えない環境では、その旨を実装メモに書く。
 - 理論のコード（`js/music.js` `js/theory.js`）を変えたら、テストを足す。
-- 再生する音の列（`js/playback.js`）を、音を変えないつもりで直したら、`node tools/playback-compare.mjs --base <前の版>`（全曲×7スタイル×2調の前後比較。`--mutate` で型の値を1つ崩すと落ちることも確かめられる）。
+- 再生する音の列（`js/playback.js`）を、音を変えないつもりで直したら、`node tools/playback-compare.mjs --base <前の版>`（全曲×7スタイル×2調の前後比較。`--mutate` で型の値を1つ崩すと落ちることも確かめられる。一部のスタイルだけを変えたときは `--except jazz` などで残りが変わらないことを示す）。
+- 再生する音の列を変えたら、dojo-shared の `node --test` も走らせる(core のテストが RH の実物を読む。`tools/a10/rh-check.mjs`)。
 - 見た目を変えたら、スクリーンショットを撮って自分の目で確かめる（幅 1280px と 480px）。
 
 ## ファイル構成
@@ -57,7 +58,7 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 | `js/state.js` | `state`、保存（`store.get/set/remove`。中身は UI 基盤の `DojoUI.createValue`。キーは `rehamo:` で始まる値ごとのキーのまま）、Undo（`save`、`histGo`）、枠の編集（`setChord`、`splitUnit`、`mergeNext`）。 |
 | `js/score.js` | 楽譜。曲を楽譜データにする `songScore`、浄書の部品 `DojoEngrave` で1段を描く `engraveSystem`、重ね描き `vfSystem` と、全体の描き直し `render`。 |
 | `js/guide.js` | 右のパネル。選択中の枠のバー、候補、「着地点から」（旧称：逆算）、2つのガイド（`guideHtml`＝伴奏付け、`rGuideHtml`＝リハモ）、コース（`courseHtml`、ジャンルの切り替えと土台 `genreBaseChords`）。 |
-| `js/playback.js` | **再生する音の列(純粋)**。`voicing`、伴奏スタイル `STYLES` の7種のパターン(型のデータ `RH_PATTERNS`・`rhPattern`。並べて秒にするのは書法コアの `expandPattern`・`patternNotes`、名札の音は `rhResolve` が今の規則で答える。QUEUE T91)、`rangeEvents`(範囲の旋律・和音・ベースを `{t, midi, dur, vel, part}` の列に)。時刻は範囲の頭から数えた秒。`test/playback.test.mjs` が、発振器の時代の `tone()` の呼び出しを記録した `test/fixtures/playback-golden.json` と同じ時刻・音高になることを確かめる。 |
+| `js/playback.js` | **再生する音の列(純粋)**。`voicing`、伴奏スタイル `STYLES` の7種のパターン(型のデータ `RH_PATTERNS`・`rhPattern`。並べて秒にするのは書法コアの `expandPattern`・`patternNotes`、名札の音は `rhResolve` が今の規則で答える。QUEUE T91。ジャズのベースだけは型の外で、曲全体のウォーキングの線 `jazzWalk`(`walkLine`。QUEUE D77・T97)を範囲の分だけ鳴らす)、`rangeEvents`(範囲の旋律・和音・ベースを `{t, midi, dur, vel, part}` の列に)。時刻は範囲の頭から数えた秒。`test/playback.test.mjs` が、発振器の時代の `tone()` の呼び出しを記録した `test/fixtures/playback-golden.json` と同じ時刻・音高になることを確かめる。 |
 | `js/audio.js` | `DojoAudio` の `player`(パート `mel`・`chord`・`bass`)への受け渡し。`playRange`(再生の時計 `player.clock` に、1回目は始めた拍からの音、くり返しは `repeatRange` がその回の初めに作る範囲の頭からの音を、拍で渡す。継ぎ目に間が無い。QUEUE T91)、`replayBeats`(テンポ・スタイル・割合を変えたら今の拍から新しい時計で)、`stop`、メロディ/コードの割合 `setMix`、再生位置 `play.beat()`(時計の位置)。 |
 | `js/app.js` | 曲のメニュー、曲の入力、キー操作、凡例の用語説明、起動。 |
 | `vendor/` | 道場シリーズの共有部品のコピー（編集しない）。`vendor/dojo-shared/core/` は書法コア（下の「書法コア」）、`vendor/dojo-shared/engrave/` は浄書の部品（下の「浄書の部品」。VexFlow 5.0.0 はこの中）、`vendor/dojo-shared/audio/` は音源、`vendor/dojo-shared/ui/` は UI 基盤（下の「UI 基盤」）。 |
