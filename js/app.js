@@ -351,6 +351,9 @@ $("#quickIn").addEventListener("keydown", e=>{
 // ---------- menus (⚙, ⋯, どこから, 音量): DojoUI.menu (dojo-shared ui 0.3.0, from this app's T101) ----------
 DojoUI.menu.init();
 const closeMenus = () => DojoUI.menu.close();
+// ⚙ 再生の音色 (QUEUE T111): one choice per part; the menu stays open so the parts can be set one after another
+for(const [name, id] of [["mel","timbreMel"], ["chord","timbreChord"], ["bass","timbreBass"]])
+  DojoUI.bindChoice($("#"+id), {get:()=>partTimbre(name), set:t=>setTimbre(name, t), onChange:onTimbre});
 
 // ---------- the play bar (D79 案A) ----------
 // ▶ 再生 plays from where どこから says, the chords 原曲 | いまの案 says; Space does the same. Neither choice

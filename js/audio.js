@@ -2,15 +2,34 @@
 // (vendor/dojo-shared/audio/): a piano / electric piano / acoustic bass SoundFont, or DojoAudio's own
 // oscillators while it loads, on file:// and on Claude's page.
 // ---------- audio ----------
-// Parts and their timbres (General MIDI programs of the SoundFont dojo-basic): the melody is a piano, the
-// chords an electric piano (Tine, so they sit apart from the melody), the bass an acoustic bass. Volumes are
-// each part's own level; the melody/chord slider multiplies them (below).
+// Three parts, melody, chords and bass, each on the timbre chosen in the ⚙ (below). Volumes are each part's
+// own level; the melody/chord slider multiplies them (below).
 const PART_VOL = {mel:1, chord:0.55, bass:0.85};
-// All three on the piano for now (the author, 2026-12-05: choosing the bass and chord sounds may come later).
-// The electric piano (4) and the acoustic bass (32) of the first plan are in the SoundFont.
-const PART_PROGRAM = {mel:0, chord:0, bass:0};
+// The timbres a part can be played on (QUEUE T111): the basic SoundFont's piano (0), electric piano (4, Tine)
+// and acoustic bass (32), and the shared synthesised organ (DojoAudio's ha-organ, no extra file to load).
+// The default is the piano for all three (the author, 2026-12-05), so the default sound is as before.
+const TIMBRES = {piano:{program:0}, epiano:{program:4}, organ:{synth:"ha-organ"}, wbass:{program:32}};
+const PART_TIMBRES = {mel:["piano","epiano","organ"], chord:["piano","epiano","organ"], bass:["piano","wbass"]};
+// The chosen timbres are saved under rehamo:timbre as {mel, chord, bass}, written only when one is picked,
+// so the other keys and their shapes stay as they were. Anything unknown in it falls back to the piano.
+function partTimbre(name){
+  const t = state.timbre && typeof state.timbre==="object" ? state.timbre[name] : null;
+  return PART_TIMBRES[name].includes(t) ? t : "piano";
+}
+// The whole setting of a part: setPart replaces it, so the timbre goes along with every volume change.
+function partSetting(name, gain=1){ return Object.assign({}, TIMBRES[partTimbre(name)], {volume:PART_VOL[name]*gain}); }
+function setTimbre(name, t){
+  if(!PART_TIMBRES[name] || !PART_TIMBRES[name].includes(t)) return;
+  state.timbre = Object.assign({mel:partTimbre("mel"), chord:partTimbre("chord"), bass:partTimbre("bass")}, {[name]:t});
+  store.set("rehamo:timbre", state.timbre);
+  // the next notes (also those of a playing range) take it
+  if(player) setMix();
+  timbreListeners.forEach(f=>f());
+}
+const timbreListeners = [];
+const onTimbre = fn => { timbreListeners.push(fn); return () => { const i=timbreListeners.indexOf(fn); if(i>=0) timbreListeners.splice(i,1); }; };
 const player = window.DojoAudio ? DojoAudio.create({base:"vendor/dojo-shared/audio/", volume:0.8, release:1.2,
-  parts:{mel:{program:PART_PROGRAM.mel, volume:PART_VOL.mel}, chord:{program:PART_PROGRAM.chord, volume:PART_VOL.chord}, bass:{program:PART_PROGRAM.bass, volume:PART_VOL.bass}}}) : null;
+  parts:{mel:partSetting("mel"), chord:partSetting("chord"), bass:partSetting("bass")}}) : null;
 let play=null;
 // unlock() makes the AudioContext synchronously, so calling it inside a click or key handler satisfies the
 // browsers' autoplay rule; later calls resume a suspended context. False when nothing can sound.
@@ -24,10 +43,11 @@ if(player && player.prefetch) setTimeout(()=>{ try{ player.prefetch().catch(()=>
 const melGain = () => Math.min(1,(100-state.mix)/50)**2;
 const chordGain = () => Math.min(1,state.mix/50)**2;
 // setPart replaces the whole setting of a part, and a setting without a program is a piano (program 0): so the
-// program goes along with every volume change. Until 2026-12-05 it did not, and the chords and the bass played
-// on the piano from the first play on (found when a slight crackle was heard on Twinkle Twinkle).
+// timbre goes along with every volume change (partSetting). Until 2026-12-05 it did not, and the chords and the
+// bass played on the piano from the first play on (found when a slight crackle was heard on Twinkle Twinkle).
+// test/audio.test.mjs and tools/smoke.py check that setMix keeps the chosen timbres.
 function setMix(){
-  const part = (name, gain) => player.setPart(name, {program:PART_PROGRAM[name], volume:PART_VOL[name]*gain});
+  const part = (name, gain) => player.setPart(name, partSetting(name, gain));
   part("mel", melGain());
   // the bass belongs to the chords
   part("chord", chordGain()); part("bass", chordGain());

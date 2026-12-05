@@ -32,7 +32,7 @@
 ## 確かめ方（コミットの前に必ず）
 
 ```
-node --test                 # 理論部分のテスト（test/theory.test.mjs）
+node --test                 # 理論・再生の音の列・音色などのテスト（test/*.test.mjs）
 python3 tools/smoke.py      # 全曲・両モード・全ステップを開き、提案の適用と Undo を試す
 ```
 
@@ -59,7 +59,7 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 | `js/score.js` | 楽譜。曲を楽譜データにする `songScore`、浄書の部品 `DojoEngrave` で1段を描く `engraveSystem`、重ね描き `vfSystem` と、全体の描き直し `render`。 |
 | `js/guide.js` | 右のパネル。選択中の枠のバー、候補、「着地点から」（旧称：逆算）、2つのガイド（`guideHtml`＝伴奏付け、`rGuideHtml`＝リハモ）、コース（`courseHtml`、ジャンルの切り替えと土台 `genreBaseChords`）。 |
 | `js/playback.js` | **再生する音の列(純粋)**。`voicing`、伴奏スタイル `STYLES` の7種のパターン(型のデータ `RH_PATTERNS`・`rhPattern`。並べて秒にするのは書法コアの `expandPattern`・`patternNotes`、名札の音は `rhResolve` が今の規則で答える。QUEUE T91。ジャズのベースだけは型の外で、曲全体のウォーキングの線 `jazzWalk`(`walkLine`。QUEUE D77・T97)を範囲の分だけ鳴らす)、`rangeEvents`(範囲の旋律・和音・ベースを `{t, midi, dur, vel, part}` の列に。`ending` のとき、曲の最後のコードを終わりの形に `endChord`・`fullVoicing`。QUEUE D78・T98)。時刻は範囲の頭から数えた秒。`test/playback.test.mjs` が、発振器の時代の `tone()` の呼び出しを記録した `test/fixtures/playback-golden.json` と同じ時刻・音高になることを確かめる。 |
-| `js/audio.js` | `DojoAudio` の `player`(パート `mel`・`chord`・`bass`)への受け渡し。`playRange`(くり返しでないときは `ending` を渡す。再生の時計 `player.clock` に、1回目は始めた拍からの音、くり返しは `repeatRange` がその回の初めに作る範囲の頭からの音を、拍で渡す。継ぎ目に間が無い。QUEUE T91)、`replayBeats`(テンポ・スタイル・割合を変えたら今の拍から新しい時計で)、`stop`、メロディ/コードの割合 `setMix`、再生位置 `play.beat()`(時計の位置)。 |
+| `js/audio.js` | `DojoAudio` の `player`(パート `mel`・`chord`・`bass`)への受け渡し。`playRange`(くり返しでないときは `ending` を渡す。再生の時計 `player.clock` に、1回目は始めた拍からの音、くり返しは `repeatRange` がその回の初めに作る範囲の頭からの音を、拍で渡す。継ぎ目に間が無い。QUEUE T91)、`replayBeats`(テンポ・スタイル・割合を変えたら今の拍から新しい時計で)、`stop`、メロディ/コードの割合 `setMix`、再生の音色(`TIMBRES`・`PART_TIMBRES`・`partTimbre`・`setTimbre`。QUEUE T111)、再生位置 `play.beat()`(時計の位置)。`test/audio.test.mjs` が、`DojoAudio` の代わりを入れて各パートに渡る設定を確かめる。 |
 | `js/app.js` | 曲のメニュー、曲の入力、キー操作、凡例の用語説明、上部のメニュー(⚙・⋯・どこから・音量。`closeMenus`)、再生バー(`playFromBar`・`renderSrcSeg`。QUEUE T101)、起動。 |
 | `vendor/` | 道場シリーズの共有部品のコピー（編集しない）。`vendor/dojo-shared/core/` は書法コア（下の「書法コア」）、`vendor/dojo-shared/engrave/` は浄書の部品（下の「浄書の部品」。VexFlow 5.0.0 はこの中）、`vendor/dojo-shared/audio/` は音源、`vendor/dojo-shared/ui/` は UI 基盤（下の「UI 基盤」）。 |
 | `tools/single-file.py` | 1つの HTML にまとめる（Claude のアーティファクト公開用）。`<head>` のスクリプト（テーマ）はその場で取り込み、manifest とアイコンへのリンクは外す。 |
@@ -135,7 +135,7 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 
 ## 音源(dojo-shared audio)
 - 使っている版: **audio 0.5.0**(`vendor/dojo-shared/audio/VERSION`)。基本のセット(`dojo-basic-1.sf2`)だけ。追加のセット(チャーチオルガン。VL 用)と合成の音色は使わない。設計は親フォルダの `dojo-shared/audio/docs/DESIGN.md`。
-- パート: `mel`・`chord`・`bass` とも、今はピアノ(program 0。作者の決定 2026-12-05。ベースや伴奏の音色を選べるようにするのは将来)。和音とベースが同じピアノなので、同時に鳴るベースの音と同じ高さの和音の音は1オクターヴ上げる(上に同じ音があれば省く。`js/playback.js` の `apartFromBass`。テストあり)。和音の積み方は作者の原則(QUEUE D76): ベースがあるときは伴奏をルートレスに(分数コードは和音の側にルートを残す)、ベースが無い伴奏だけのときはルートを含める(`voicing` の `withBass`。今のスタイルはどれもベースあり)。音量は `PART_VOL`、音色は `PART_PROGRAM`、メロディ/コードのスライダーは `setMix`(`setPart` は設定を丸ごと置き換え、program を書かないとピアノになるので、音量を変えるときも program を一緒に渡す。2026-12-05 まで渡しておらず、和音とベースもピアノで鳴っていた。smoke.py が確かめる) がパートの音量に掛ける(ベースはコード側)。ドラムは、今のアプリに無いので足していない。
+- パート: `mel`・`chord`・`bass`。音色は⚙の「再生の音色」でパートごとに選ぶ(QUEUE T111): 旋律と和音はピアノ(0)・エレピ(4)・オルガン(共通の音源の合成 `ha-organ`。ファイルは要らない)、ベースはピアノ・ウッドベース(32)。既定は3つともピアノ(作者の決定 2026-12-05)。保存は `rehamo:timbre`(`{mel, chord, bass}`。選んだときだけ書く。知らない値はピアノ)。和音とベースが同じピアノなので、同時に鳴るベースの音と同じ高さの和音の音は1オクターヴ上げる(上に同じ音があれば省く。`js/playback.js` の `apartFromBass`。テストあり)。和音の積み方は作者の原則(QUEUE D76): ベースがあるときは伴奏をルートレスに(分数コードは和音の側にルートを残す)、ベースが無い伴奏だけのときはルートを含める(`voicing` の `withBass`。今のスタイルはどれもベースあり)。音量は `PART_VOL`、音色は `partSetting`、メロディ/コードのスライダーは `setMix`(`setPart` は設定を丸ごと置き換え、program を書かないとピアノになるので、音量を変えるときも音色を一緒に渡す。2026-12-05 まで渡しておらず、和音とベースもピアノで鳴っていた。`test/audio.test.mjs` と smoke.py が確かめる) がパートの音量に掛ける(ベースはコード側)。ドラムは、今のアプリに無いので足していない。
 - 再生の時計(audio 0.5.0 の `src/clock.js`。`index.html` で `audio.js` の前に読む): 音は `rangeBeats` で拍にして渡す。時計は終わりの拍 `b1` で音を渡すのをやめるので、どの音も `b1` より前に始まること(`test/playback.test.mjs`)。時計の載せ替えで変わった時刻は `node tools/clock-timing.mjs`(1回目は同じ、くり返しの継ぎ目の間が無くなった)。
 - 起動の 1.5 秒後に `player.prefetch()`(データ節約と `file://` では読まない)。`sw.js` が `assets/` を別のキャッシュ `reharm-audio` にキャッシュ優先で持つ(初めて鳴らしたときに入れる)。SoundFont を使えない所(`file://`・Claude 上のページ・読み込みの間)は `DojoAudio` の発振器で鳴る。
 - コードの音の左右の広がり(旧版は和音の音ごとに ±0.24)は、DojoAudio がパートごとの定位なので引き継いでいない。

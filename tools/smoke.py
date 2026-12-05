@@ -95,10 +95,16 @@ with sync_playwright() as p:
     loop = ev("[!!play, passes.length, passes[passes.length-1], state.chords.length]")
     if not loop[0] or loop[1] < 3 or loop[2][1] != loop[3]:
         errs.append(f"repeat after merge/split: playing {loop[0]}, passes {loop[1]}, last pass {loop[2]}, cells {loop[3]}")
-    # the parts keep their timbres (all piano for now: PART_PROGRAM) after setMix
-    progs = ev("(() => { const got = {}; const sp = player.setPart; player.setPart = (n, c) => { got[n] = c.program; return sp.call(player, n, c); }; setMix(); player.setPart = sp; return got; })()")
+    # the parts keep their timbres after setMix: the default (all piano), then ones chosen in the ⚙ (T111)
+    got = "(() => { const got = {}; const sp = player.setPart; player.setPart = (n, c) => { got[n] = c.synth || c.program; return sp.call(player, n, c); }; setMix(); player.setPart = sp; return got; })()"
+    progs = ev(got)
     if progs != {"mel": 0, "chord": 0, "bass": 0}:
         errs.append(f"setMix changed the parts' timbres: {progs}")
+    ev('$("#timbreMel [data-v=organ]").click(); $("#timbreChord [data-v=epiano]").click(); $("#timbreBass [data-v=wbass]").click()')
+    progs = ev(got)
+    if progs != {"mel": "ha-organ", "chord": 4, "bass": 32}:
+        errs.append(f"setMix dropped the chosen timbres: {progs}")
+    ev('setTimbre("mel","piano"); setTimbre("chord","piano"); setTimbre("bass","piano"); store.remove("rehamo:timbre")')
     ev("stop(); rangeEvents=pr0; state.loop=false; state.bpm=88; histGo(-1); histGo(-1)")
     # selectCell only moves the selection marks: the sheet must equal a full render() afterwards
     sheet = "$('#sheet').innerHTML.replace(/vf-auto\\d+/g,'')"
