@@ -92,7 +92,7 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 - 曲に `pickupBar: true` があると(今は聖者の行進だけ。QUEUE T118)、弱起を1拍目が休符の完全な1小節として描き、それを含めて4小節ずつ段を作る(`padsPickup`)。描き方だけで、曲の時刻・小節の番号(弱起の小節は「0」。段の頭の番号は 4・8・12)・保存の枠・コースの参照・再生は変えない。楽譜データの位置は `start + 1小節`、`render` の `b0` は描く小節の番号(曲の小節は `b0-1`)。
 
 ## 書法コア(dojo-shared)
-- 使っている版: **core 0.14.0**(`vendor/dojo-shared/core/VERSION`)。親フォルダの `dojo-shared/core/` からコピーしたもの。読み込むのは `src/pitch.js`・`src/time.js`・`src/key.js`・`src/chord.js`・`data/chord-qualities.js`・`src/score.js`(後ろの4つは浄書の部品が使う)・`src/playback.js`(伴奏の型。core 0.14.0 から)。
+- 使っている版: **core 0.15.0**(`vendor/dojo-shared/core/VERSION`)。親フォルダの `dojo-shared/core/` からコピーしたもの。読み込むのは `src/pitch.js`・`src/time.js`・`src/key.js`・`src/chord.js`・`data/chord-qualities.js`・`src/score.js`(後ろの4つは浄書の部品が使う)・`src/playback.js`(伴奏の型。core 0.14.0 から)。
 - コード名の読み取り・表示の名前・種類の id はコア(正準のコード種類表)。`Q` の id はすべてコアの表の id で、保存は id で持つ。コアにあってもこのアプリの `Q_IDS` に無い種類(`7alt`・`69` など)は「使えないコード」。
 - 旋律音の役割(和声音・テンション・アボイド・非和声音と度数の名前)はコアの `roleOf`(core 0.7.0 から)。和音と音は「C の枠」のまま渡す(コアは調を見ない)。
 - `dim` は減3和音、`dim7` は減7(D01)。前の版で入力した自分の曲(`rehamo:songs`)の `dim` は、起動時に一度だけ `dim7` に書き換える(`migrateCustomSongs`。曲に `chordsV: 2` を付ける)。
@@ -124,7 +124,7 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 - Claude のアーティファクト版（「リハモ道場」）は、`python3 tools/single-file.py out.html` で作った1ファイルを公開する。公開は作者が頼んだときだけ行う。
 
 ## 音源(dojo-shared audio)
-- 使っている版: **audio 0.5.0**(`vendor/dojo-shared/audio/VERSION`)。基本のセット(`dojo-basic-1.sf2`)だけ。追加のセット(チャーチオルガン。VL 用)と合成の音色は使わない。設計は親フォルダの `dojo-shared/audio/docs/DESIGN.md`。
+- 使っている版: **audio 0.5.0**(`vendor/dojo-shared/audio/VERSION`)。SoundFont は基本のセット(`dojo-basic-1.sf2`)だけ(追加のセット(チャーチオルガン)は使わない)。合成の音色はオルガン(`ha-organ`)だけを使う(下の T111)。設計は親フォルダの `dojo-shared/audio/docs/DESIGN.md`。
 - パート: `mel`・`chord`・`bass`。音色は⚙の「再生の音色」でパートごとに選ぶ(QUEUE T111): 旋律と和音はピアノ(0)・エレピ(4)・オルガン(共通の音源の合成 `ha-organ`。ファイルは要らない)、ベースはピアノ・ウッドベース(32)。既定は3つともピアノ(作者の決定 2026-12-05)。保存は `rehamo:timbre`(`{mel, chord, bass}`。選んだときだけ書く。知らない値はピアノ)。和音とベースが同じピアノなので、同時に鳴るベースの音と同じ高さの和音の音は1オクターヴ上げる(上に同じ音があれば省く。`js/playback.js` の `apartFromBass`。テストあり)。和音の積み方は作者の原則(QUEUE D76): ベースがあるときは伴奏をルートレスに(分数コードは和音の側にルートを残す)、ベースが無い伴奏だけのときはルートを含める(`voicing` の `withBass`。今のスタイルはどれもベースあり)。音量は `PART_VOL`、音色は `partSetting`、メロディ/コードのスライダーは `setMix`(`setPart` は設定を丸ごと置き換え、program を書かないとピアノになるので、音量を変えるときも音色を一緒に渡す。2026-12-05 まで渡しておらず、和音とベースもピアノで鳴っていた。`test/audio.test.mjs` と smoke.py が確かめる) がパートの音量に掛ける(ベースはコード側)。ドラムは、今のアプリに無いので足していない。
 - 再生の時計(audio 0.5.0 の `src/clock.js`。`index.html` で `audio.js` の前に読む): 音は `rangeBeats` で拍にして渡す。時計は終わりの拍 `b1` で音を渡すのをやめるので、どの音も `b1` より前に始まること(`test/playback.test.mjs`)。時計の載せ替えで変わった時刻は `node tools/clock-timing.mjs`(1回目は同じ、くり返しの継ぎ目の間が無くなった)。
 - 起動の 1.5 秒後に `player.prefetch()`(データ節約と `file://` では読まない)。`sw.js` が `assets/` を別のキャッシュ `reharm-audio` にキャッシュ優先で持つ(初めて鳴らしたときに入れる)。SoundFont を使えない所(`file://`・Claude 上のページ・読み込みの間)は `DojoAudio` の発振器で鳴る。
