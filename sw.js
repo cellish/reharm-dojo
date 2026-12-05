@@ -1,15 +1,16 @@
-// リハモ道場 — service worker (the shared template, dojo-shared ui 0.2.0; ui/docs/DESIGN.md 2.4; D55, QUEUE T70)
+// リハモ道場 — service worker (the shared template, dojo-shared ui 0.3.0; ui/docs/DESIGN.md 2.4; D55, QUEUE T70)
 // Raise `version` whenever the app is published: that changes this file, so browsers install the new worker.
 // Pages and JS/CSS: network first (cache: 'no-cache'); the cache is only for offline. The SoundFont and the wasm
 // (vendor/dojo-shared/audio/assets/) are cache first in reharm-audio, stored when first used.
 // Only this app's own caches are ever deleted (every dojo app shares the cellish.github.io origin).
 self.DOJO_SW = {
   app: 'reharm',
-  version: 5,
+  version: 6,
   shell: [
     './',
     './index.html',
     './manifest.webmanifest',
+    './vendor/dojo-shared/ui/src/menu.css',
     './css/style.css',
     './vendor/dojo-shared/ui/src/theme.js',
     './vendor/dojo-shared/core/src/pitch.js',
@@ -26,6 +27,7 @@ self.DOJO_SW = {
     './vendor/dojo-shared/ui/src/bind.js',
     './vendor/dojo-shared/ui/src/store.js',
     './vendor/dojo-shared/ui/src/pwa.js',
+    './vendor/dojo-shared/ui/src/menu.js',
     './js/songs.js',
     './js/music.js',
     './js/theory.js',

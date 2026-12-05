@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/dojo-shared/ui/src/menu.css">
 <link rel="stylesheet" href="css/style.css">
 <meta name="theme-color" content="#E9EDF1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1318" media="(prefers-color-scheme: dark)">
@@ -35,10 +36,10 @@ DojoUI.theme.init({key:'dojo.reharm.theme.v1',bg:{light:'#E9EDF1',dark:'#0F1318'
       </div>
       <span class="sp"></span>
       <button class="btn" id="helpBtn" aria-controls="intro" aria-expanded="false" aria-label="使い方"><span class="w-wide">使い方</span><span class="w-narrow" aria-hidden="true">?</span></button>
-      <span class="menu right" id="gearMenu">
+      <span class="dojo-menu dojo-menu-right" id="gearMenu">
         <button class="btn icon" aria-haspopup="true" aria-expanded="false" aria-label="設定" title="設定">⚙</button>
-        <div class="pop" role="group" aria-label="設定">
-          <label class="popl">配色 <select id="themeSel" class="btn"><option value="auto">自動</option><option value="light">ライト</option><option value="dark">ダーク</option></select></label>
+        <div class="dojo-pop" role="group" aria-label="設定">
+          <label class="dojo-row">配色 <select id="themeSel" class="btn"><option value="auto">自動</option><option value="light">ライト</option><option value="dark">ダーク</option></select></label>
         </div>
       </span>
     </div>
@@ -50,13 +51,13 @@ DojoUI.theme.init({key:'dojo.reharm.theme.v1',bg:{light:'#E9EDF1',dark:'#0F1318'
       <span class="confirm" id="resetConfirm" hidden><span id="resetMsg">置き換えをすべて元に戻しますか？<br><small style="font-weight:400">（ガイドのお題記録はそのまま残ります）</small></span><button class="btn warn" id="resetYes">戻す</button><button class="btn" id="resetNo">やめる</button></span>
       <span class="tipwrap" id="undoTip"><button class="btn icon" id="undoBtn" aria-label="元に戻す" disabled>↶</button></span>
       <span class="tipwrap" id="redoTip"><button class="btn icon" id="redoBtn" aria-label="やり直す" disabled>↷</button></span>
-      <span class="menu right" id="songMenu">
+      <span class="dojo-menu dojo-menu-right" id="songMenu">
         <button class="btn icon" aria-haspopup="true" aria-expanded="false" aria-label="ほかの操作" title="ほかの操作">⋯</button>
-        <div class="pop" role="group" aria-label="ほかの操作">
-          <button class="opt" id="copyProg">コード進行をコピー<small>小節線つきの文字にして</small></button>
-          <button class="opt w-narrow" id="newSong2">＋ 曲を入力</button>
-          <button class="opt" id="editSong" hidden>この曲を編集</button>
-          <button class="opt warn" id="reset">すべて原曲に戻す</button>
+        <div class="dojo-pop" role="group" aria-label="ほかの操作">
+          <button class="dojo-opt" id="copyProg">コード進行をコピー<small>小節線つきの文字にして</small></button>
+          <button class="dojo-opt w-narrow" id="newSong2">＋ 曲を入力</button>
+          <button class="dojo-opt" id="editSong" hidden>この曲を編集</button>
+          <button class="dojo-opt warn" id="reset">すべて原曲に戻す</button>
         </div>
       </span>
     </div>
@@ -78,20 +79,20 @@ DojoUI.theme.init({key:'dojo.reharm.theme.v1',bg:{light:'#E9EDF1',dark:'#0F1318'
 
   <div class="panel pbar" id="pbar" role="group" aria-label="再生">
     <button class="btn primary" id="playBtn">▶ 再生</button>
-    <span class="menu" id="fromMenu">
+    <span class="dojo-menu" id="fromMenu">
       <button class="btn" aria-haspopup="true" aria-expanded="false" aria-label="どこから鳴らすか"><span id="fromLabel"><span class="w-wide">選んだ枠から</span><span class="w-narrow">枠から</span></span> ▾</button>
-      <div class="pop" role="group" aria-label="どこから鳴らすか">
-        <button class="opt" data-from="all" aria-pressed="false">最初から<small>曲の頭から終わりまで</small></button>
-        <button class="opt" data-from="sel" aria-pressed="true">選んだ枠から<small>スペースキーでも</small></button>
-        <button class="opt" data-from="prev" aria-pressed="false">前の小節から<small>選んだ枠の1小節前から</small></button>
-        <button class="opt" data-from="around" aria-pressed="false">選んだ枠のまわり4小節<small>原曲と聴き比べるときに</small></button>
+      <div class="dojo-pop" role="group" aria-label="どこから鳴らすか">
+        <button class="dojo-opt" data-from="all" aria-pressed="false">最初から<small>曲の頭から終わりまで</small></button>
+        <button class="dojo-opt" data-from="sel" aria-pressed="true">選んだ枠から<small>スペースキーでも</small></button>
+        <button class="dojo-opt" data-from="prev" aria-pressed="false">前の小節から<small>選んだ枠の1小節前から</small></button>
+        <button class="dojo-opt" data-from="around" aria-pressed="false">選んだ枠のまわり4小節<small>原曲と聴き比べるときに</small></button>
       </div>
     </span>
     <span class="seg" id="srcSeg" role="group" aria-label="鳴らすコード"></span>
     <span class="sp w-narrow"></span>
-    <span class="menu right pbmore" id="moreMenu">
+    <span class="dojo-menu dojo-menu-right pbmore" id="moreMenu">
       <button class="btn icon" aria-haspopup="true" aria-expanded="false" aria-label="伴奏・テンポ・音量" title="伴奏・テンポ・音量">⋯</button>
-      <div class="pop" role="group" aria-label="伴奏・テンポ・音量">
+      <div class="dojo-pop" role="group" aria-label="伴奏・テンポ・音量">
         <select id="styleSel" class="btn" aria-label="伴奏スタイル">
           <option value="auto">伴奏：自動（コース連動）</option>
           <option value="plain">伴奏：白玉（シンプル）</option>
@@ -104,9 +105,9 @@ DojoUI.theme.init({key:'dojo.reharm.theme.v1',bg:{light:'#E9EDF1',dark:'#0F1318'
         </select>
         <label class="tempo" for="bpm">テンポ <input type="range" id="bpm" min="50" max="150" value="88"><output id="bpmOut">88</output></label>
         <label class="chk"><input type="checkbox" id="loopOn">くり返す</label>
-        <span class="menu right" id="volMenu">
+        <span class="dojo-menu dojo-menu-right" id="volMenu">
           <button class="btn" aria-haspopup="true" aria-expanded="false">音量 ▾</button>
-          <div class="pop" role="group" aria-label="音量">
+          <div class="dojo-pop" role="group" aria-label="音量">
             <label class="chk"><input type="checkbox" id="melOn" checked>メロディも鳴らす</label>
             <label class="tempo mix" for="mix">メロディ <input type="range" id="mix" min="0" max="100" value="50" aria-label="メロディ ←→ コード"> コード</label>
           </div>
@@ -198,6 +199,7 @@ DojoUI.theme.init({key:'dojo.reharm.theme.v1',bg:{light:'#E9EDF1',dark:'#0F1318'
 <script src="vendor/dojo-shared/ui/src/bind.js"></script>
 <script src="vendor/dojo-shared/ui/src/store.js"></script>
 <script src="vendor/dojo-shared/ui/src/pwa.js"></script>
+<script src="vendor/dojo-shared/ui/src/menu.js"></script>
 <script src="js/songs.js"></script>
 <script src="js/music.js"></script>
 <script src="js/theory.js"></script>

@@ -348,29 +348,9 @@ $("#quickIn").addEventListener("keydown", e=>{
   }
 });
 
-// ---------- menus (⚙, ⋯, どこから, 音量) ----------
-// A .menu holds its button and a .pop; one open at a time (a menu inside an open one keeps it open).
-// Clicks inside a pop keep it open (sliders, checkboxes); a choice closes it where it is handled.
-// Escape closes the innermost open menu and gives the focus back to its button.
-function closeMenus(keep){
-  document.querySelectorAll(".menu.open").forEach(m=>{ if(keep && m.contains(keep)) return;
-    m.classList.remove("open"); m.querySelector(":scope>button").setAttribute("aria-expanded","false"); });
-}
-document.querySelectorAll(".menu").forEach(m=>{
-  const b=m.querySelector(":scope>button");
-  b.addEventListener("click", e=>{
-    const on=!m.classList.contains("open"); closeMenus(m);
-    m.classList.toggle("open", on); b.setAttribute("aria-expanded", String(on));
-    if(on && e.detail===0){ const f=m.querySelector(":scope>.pop button, :scope>.pop select, :scope>.pop input"); f&&f.focus(); }   // opened from the keyboard
-  });
-});
-document.addEventListener("click", e=>{ if(!e.target.closest(".menu")) closeMenus(); });
-document.addEventListener("keydown", e=>{
-  if(e.key!=="Escape") return;
-  const open=[...document.querySelectorAll(".menu.open")]; if(!open.length) return;
-  const m=open[open.length-1], b=m.querySelector(":scope>button");
-  m.classList.remove("open"); b.setAttribute("aria-expanded","false"); b.focus(); e.stopPropagation();
-}, true);
+// ---------- menus (⚙, ⋯, どこから, 音量): DojoUI.menu (dojo-shared ui 0.3.0, from this app's T101) ----------
+DojoUI.menu.init();
+const closeMenus = () => DojoUI.menu.close();
 
 // ---------- the play bar (D79 案A) ----------
 // ▶ 再生 plays from where どこから says, the chords 原曲 | いまの案 says; Space does the same. Neither choice
