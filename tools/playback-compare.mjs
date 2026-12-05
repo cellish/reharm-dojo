@@ -70,9 +70,8 @@ for (const id of before("Object.keys(SONGS)")) {
 }
 const odd = [{ s: 0, l: 2, root: "C", q: "" }, { s: 2, l: 1, root: "B", q: "dim7" }, { s: 3, l: 1, root: "G", q: "7", bass: "B" }, { s: 4, l: 4, root: "A", q: "m7" },
   { s: 8, l: 1.5, root: "D", q: "7sus4" }, { s: 9.5, l: 2.5, root: "E", q: "aug" }, { s: 12, l: 4 }];
-// Whole-bar cells of the qualities whose jazz walk changed in QUEUE T94 (the 3rd and, on dim and dim7, the 5th),
-// next to ones that must not change. The songs have dim7 only in 2-beat cells, where the walk has no 3rd or 5th.
-// (m11, m11b5 and m69 changed too, but this app cannot voice them: they are not in Q_IDS.)
+// Whole-bar cells of qualities with an unusual 5th or 3rd (dim7, dim, m7b5) next to common ones: the jazz bass
+// plays its 5th only in whole-bar cells (QUEUE T94, then the two-beat bass of 2026-12-05).
 const walk = (bpb) => ["dim7", "dim", "m7b5", "m7", "7", "m6", "mM7", "m9"].map((q, k) => ({ s: k * bpb, l: bpb, root: ["B", "C#", "F#", "D", "G", "E", "A", "C"][k], q }));
 for (const songId of ["twinkle", before("Object.keys(SONGS).find(id => buildSong(id).bpb === 3) || null")].filter(Boolean)) {
   const code = `song=buildSong("${songId}"); setKey("C"); state.chords=${JSON.stringify(odd)}; null`;

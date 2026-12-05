@@ -141,17 +141,27 @@ test("the chords leave the root to the bass, except over a slash bass", () => {
   assert.ok(run(`voicing({root:"C", q:""}, null, false).ups.some(m => m % 12 === 0)`));
 });
 
-test("the jazz walk plays the chord's own 3rd, and the diminished 5th on dim and dim7 (D66, QUEUE T94)", () => {
+test("the jazz bass is two-beat: the root on 1 and the chord's own 5th on 3 (the walk was dropped, 2026-12-05)", () => {
   load("twinkle", "C", 100);
-  const cells = [["B", "dim7"], ["C#", "dim"], ["F#", "m7b5"], ["D", "m7"], ["G", "7"], ["E", "m6"]].map(([root, q], k) => ({ s: k * 4, l: 4, root, q }));
+  const cells = [["B", "dim7"], ["C#", "dim"], ["F#", "m7b5"], ["D", "m7"], ["G", "7"], ["E", "aug"], ["G", "7", "B"], ["F", "7sus4"]]
+    .map(([root, q, bass], k) => Object.assign({ s: k * 4, l: 4, root, q }, bass ? { bass } : {}));
+  cells.push({ s: 32, l: 2, root: "C", q: "maj7" }, { s: 34, l: 2, root: "A", q: "m7" });
   run(`state.chords=${JSON.stringify(cells)}; null`);
-  const bass = events(0, cells.length, { bpm: 100, style: "jazz", melOn: false }).filter(e => e.part === "bass").map(e => e.midi);
-  // per cell: root, 5th, 3rd, then the approach to the next cell (relative to the cell's bass)
-  // in semitones above the root's pitch class (the 5th goes below when the bass is high)
-  const walks = cells.map((c, k) => bass.slice(k * 4, k * 4 + 3).map(m => (((m - bass[k * 4]) % 12) + 12) % 12));
-  assert.deepEqual(walks, [[0, 6, 3], [0, 6, 3], [0, 7, 3], [0, 7, 3], [0, 7, 4], [0, 7, 3]]);
-  // every quality of the core's table with a minor 3rd and no major 3rd walks on the minor 3rd (m11, m11b5 and m69
-  // are not in this app's Q_IDS, but the rule must not depend on a list)
-  for (const q of ["m", "m7", "m6", "m7b5", "mM7", "m9", "dim", "dim7", "m11", "m11b5", "m69"]) assert.equal(run(`hasMinorThird(${JSON.stringify(q)})`), true, q);
-  for (const q of ["", "7", "maj7", "6", "7#9", "aug", "sus4", "7sus4"]) assert.equal(run(`hasMinorThird(${JSON.stringify(q)})`), false, q);
+  const bass = events(0, cells.length, { bpm: 100, style: "jazz", melOn: false }).filter(e => e.part === "bass");
+  const spb = 0.6, pc = m => ((m % 12) + 12) % 12;
+  // two notes per whole-bar cell (beats 1 and 3, half notes), one per 2-beat cell
+  assert.deepEqual(bass.map(e => Math.round(e.t / spb)), [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34]);
+  assert.ok(bass.every(e => e.dur > 1.8 * spb - 1e-6 || Math.round(e.t / spb) >= 32));
+  // the 5ths: B dim7 F, C# dim G, F# m7b5 C, D m7 A, G7 D, E aug C, G7/B D (from the root, not from B), F7sus4 C
+  assert.deepEqual(bass.filter((e, i) => i % 2 === 1 && i < 16).map(e => pc(e.midi)), [5, 7, 0, 9, 2, 0, 2, 0]);
+  assert.equal(pc(bass[12].midi), 11, "a slash chord starts on its bass");
+  assert.ok(bass.every(e => e.midi >= 40 && e.midi <= 51), "in the bass's octave E2..E♭3");
+});
+
+test("in 3/4 the jazz bass holds the root through the bar", () => {
+  const id = run("Object.keys(SONGS).find(id => buildSong(id).bpb === 3)");
+  load(id, "C", 100);
+  run(`state.chords=[{s:0,l:3,root:"D",q:"m7"},{s:3,l:3,root:"G",q:"7"}]; null`);
+  const bass = events(0, 2, { bpm: 100, style: "jazz", melOn: false, startBeat: 0 }).filter(e => e.part === "bass");
+  assert.deepEqual(bass.map(e => [Math.round(e.t / 0.6), e.midi % 12]), [[0, 2], [3, 7]]);
 });

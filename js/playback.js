@@ -41,17 +41,18 @@ function beatTime(beat, b0, spb, t0, isJazz){
 // Per style and beats per bar: bass hits [beat, length in beats, role, strength] and chord hits
 // [beat, length, strength], placed in each bar and cut at the cell's end. The roles are RH's own names;
 // rhResolve below answers them with today's rules (D61: the app answers its roles).
-//   bass roles: "root" (the cell's bass), "alt" (its 5th, below when the bass is high), "walk1".."walk3"
-//   (jazz: 5th, 3rd, and the half-step approach on a cell's last beat). The first hit of a cell is always the root.
+//   bass roles: "root" (the cell's bass), "alt" (its 5th, below when the bass is high), "fifth" (jazz: the
+//   chord's own 5th). The first hit of a cell is always the root.
 const RH_PATTERNS = {
   bossa: {strum:0.014, chordFall:{fill:1, vel:.95},
     4:{bass:[[0,1.45,"root",1],[1.5,.48,"alt",.82],[2,1.45,"alt",.92],[3.5,.48,"root",.80]], chord:[[0,1.35,.95],[1.5,1.35,.85],[3,.9,.84]]},
     3:{bass:[[0,1.45,"root",1],[1.5,1.4,"alt",.86]], chord:[[0,1.35,.95],[1.5,.9,.82],[2.5,.48,.76]]}},
   // jazz: the chords' lengths end on a swung beat too, and never shorter than 80 ms
   jazz: {strum:0.012, chordFall:{fill:1, vel:.9}, chordLane:{swingEnd:true, minSec:.08},
-    4:{bass:[[0,.95,"root",1],[1,.95,"walk1",.86],[2,.95,"walk2",.90],[3,.95,"walk3",.88]], chord:[[0,.7,.92],[1.5,1.25,.85],[3,.7,.78]]},
-    // 3/4 walks in quarters too (root, 5th, then the 3rd or an approach), as a jazz waltz does
-    3:{bass:[[0,.95,"root",1],[1,.95,"walk1",.86],[2,.95,"walk2",.88]], chord:[[0,.75,.92],[1.5,1.2,.84]]}},
+    // two-beat bass (the author dropped the walk, 2026-12-05): root on 1 and the chord's 5th on 3 in half notes;
+    // a 2-beat cell keeps the root only. 3/4: the root through the bar.
+    4:{bass:[[0,1.9,"root",1],[2,1.9,"fifth",.9]], chord:[[0,.7,.92],[1.5,1.25,.85],[3,.7,.78]]},
+    3:{bass:[[0,2.85,"root",1]], chord:[[0,.75,.92],[1.5,1.2,.84]]}},
   // country: boom-chick (4/4: root on 1, 5th on 3, short chords on 2 & 4; 3/4: waltz boom-chick-chick)
   country: {strum:0.008, chordFall:{fill:1, maxBeats:.6, vel:.9},
     4:{bass:[[0,.92,"root",1],[2,.92,"alt",.92]], chord:[[1,.48,.90],[3,.48,.86]]},
@@ -82,30 +83,20 @@ function rhPattern(style, bpb){
       hits:p.chord.map(([at,dur,vel])=>({at, dur, vel, role:"voicing"})), fallback:Object.assign({role:"voicing"}, d.chordFall)}, d.chordLane)]};
 }
 // The pitch of a placed hit (core expandPattern's entry), with RH's rules as they were in cellEvents (before QUEUE T91):
-// a cell's first hit and its fallback are the bass; "alt" is a 5th (a 4th below from A2 up); the jazz walk is
-// root, 5th, 3rd, and on a cell's last beat (cells of two beats or more) a half step into the next cell's bass,
-// from below when it is higher. The walk's 3rd is the chord's own (minor when its tones have a minor 3rd and no
-// major one), and on dim and dim7 its 5th is the diminished one (D66, QUEUE T94: isMinorish, which the theory
-// also uses, left out dim, dim7, m11, m11b5 and m69, so the walk played a major 3rd and a perfect 5th there).
+// a cell's first hit and its fallback are the bass; "alt" is a 5th (a 4th below from A2 up). "fifth" (jazz) is the
+// chord's own 5th counted from its root, also over a slash bass (♭5 on dim, dim7 and m7(♭5), ♯5 on aug), in the
+// bass's octave E2..E♭3. The jazz walk was dropped for this two-beat line (the author's decision, 2026-12-05).
 function rhResolve(p){
-  const {u, v, next}=p.segment, role=p.hit.role;
+  const {u, v}=p.segment, role=p.hit.role;
   if(role==="voicing") return v.ups;
   if(p.fallback || Math.abs(p.at-p.start)<1e-6 || role==="root") return v.bass;
-  const altBass = v.bass>=45 ? v.bass-5 : v.bass+7;
-  if(role==="alt") return altBass;
-  const isLast = (p.at+1 >= p.end-1e-6) && (p.end-p.start>=2);
-  if(isLast && next && next.root){
-    const nextBass = 40+mod(bassPc(next)+xp.semis-4);
-    return nextBass-v.bass>0 ? nextBass-1 : nextBass+1;
-  }
-  if(role==="walk1") return DIM_Q.has(u.q) ? (v.bass>=45 ? v.bass-6 : v.bass+6) : altBass;
-  return v.bass + (hasMinorThird(u.q) ? 3 : 4);
+  if(role==="fifth") return 40+mod(rootPc(u.root)+fifthOf(u.q)+xp.semis-4);
+  return v.bass>=45 ? v.bass-5 : v.bass+7;   // "alt"
 }
-const DIM_Q = new Set(["dim","dim7"]);
-// From the core's table of qualities; a quality it does not know (none today) falls back to isMinorish
-function hasMinorThird(q){
-  const t=DojoCore.chordQuality(q);
-  return t ? t.tones.includes(3) && !t.tones.includes(4) : isMinorish(q);
+// The 5th of a quality from the core's table: perfect unless the chord has only a ♭5 or a ♯5
+function fifthOf(q){
+  const t=DojoCore.chordQuality(q), has=x=>!!t && t.tones.includes(x);
+  return has(7) ? 7 : has(6) ? 6 : has(8) ? 8 : 7;
 }
 // All events of cells [from, to) of `chords` (and the melody when melOn), from beat b0 to the end of the last cell,
 // with the first note at 0 seconds. o = {bpm, style (one of STYLES), melOn, startBeat?}. Returns {events, b0, b1}.
