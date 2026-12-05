@@ -90,7 +90,8 @@ function openEditor(id){
 }
 function closeEditor(){ $("#editor").hidden=true; }
 $("#newSong").onclick=()=>openEditor(null);
-$("#editSong").onclick=()=>openEditor(state.songId);
+$("#newSong2").onclick=()=>{ closeMenus(); openEditor(null); };
+$("#editSong").onclick=()=>{ closeMenus(); openEditor(state.songId); };
 $("#edClose").onclick=closeEditor;
 $("#editor").addEventListener("keydown",e=>{ if(e.key==="Escape") closeEditor(); });
 $("#editor").addEventListener("click",e=>{ if(e.target.id==="editor") closeEditor(); });
@@ -137,22 +138,22 @@ let lastBps=0;
 let roFrame=0;
 if(window.ResizeObserver) new ResizeObserver(()=>{ if(roFrame) return;
   roFrame=requestAnimationFrame(()=>{ roFrame=0; const b=barsPerSystem(); if(lastBps && b!==lastBps) render(); lastBps=b; }); }).observe($("#sheet"));
-$("#playAll").onclick=()=>{ if(play&&play.mode==="all") stop(); else playRange(0,state.chords.length,state.chords,"all"); };
 document.querySelectorAll(".modesw button").forEach(b=>b.onclick=()=>{ const h=b.dataset.mode==="harm"; if(h===state.harm) return; stop(); state.harm=h; state.reveal=false; $("#resetConfirm").hidden=true; store.set("rehamo:harm",state.harm); restoreTab(); applyHarmUi(); loadSong(state.songId); });
 function applyHarmUi(){
-  $("#playOrig").hidden = state.harm && !state.reveal;
   $("#reset").textContent = state.harm ? "すべて消す" : "すべて原曲に戻す";
+  renderSrcSeg();
   document.body.classList.toggle("harm", state.harm);
   document.querySelectorAll(".modesw button").forEach(b=>b.setAttribute("aria-pressed", String((b.dataset.mode==="harm")===state.harm)));
   $("#introSteps").innerHTML = (state.harm ? INTRO_HARM : INTRO_REHARM).map(t=>`<li>${t}</li>`).join("");
-  $("#modeDesc").textContent = state.harm ? "旋律に合うコードを一から付けて、メロディ音との関係を確かめる" : "コードを置き換えて、メロディ音がそのコードの何度になるかを確かめる";
+  // the mode's one-line description: the first sentence of 使い方 (it used to sit under the title; D80)
+  $("#modeDesc").textContent = state.harm ? "伴奏付け：旋律に合うコードを一から付けて、メロディ音との関係を確かめます。" : "リハモ：コードを置き換えて、メロディ音がそのコードの何度になるかを確かめます。";
 }
 // The "how to use" box under the toolbar. Closing it is remembered (rehamo:intro); where storage is
 // unavailable, store.get gives null and the box simply shows on every visit.
-const INTRO_REHARM = ["曲を選んで「全体を再生」で聴きます。", "楽譜の上のコード名（枠）を押して選びます。",
+const INTRO_REHARM = ["曲を選んで「▶ 再生」で聴きます（「どこから」を「最初から」にすると曲の頭から）。", "楽譜の上のコード名（枠）を押して選びます。",
   "右の「ガイド」の提案を選ぶと、コードが置き換わって音が鳴ります。音符の色と下の数字で、メロディとの相性がわかります。",
   `気に入らなければ「元に戻す」（${/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?"⌘Z":"Ctrl+Z"}）。ステップを進めると、手法が少しずつ増えます。`];
-const INTRO_HARM = ["曲を選んで「全体を再生」で旋律を聴きます。", "右の「ガイド」のステップ1から、順にコードを決めていきます。",
+const INTRO_HARM = ["曲を選んで「▶ 再生」で旋律を聴きます（「どこから」を「最初から」にすると曲の頭から）。", "右の「ガイド」のステップ1から、順にコードを決めていきます。",
   "コードを置くと音符に色が付き、合っているかどうかがわかります。", "全部置けたら「原曲のコードを見る」で見比べます。"];
 // 使い方 reopens the box after it has been closed (without it, a closed box could never be shown again)
 function showIntro(on){ $("#intro").hidden=!on; $("#helpBtn").setAttribute("aria-expanded", String(on)); store.set("rehamo:intro", !on); }
@@ -168,7 +169,6 @@ $("#summary").addEventListener("change",e=>{
   if(e.target.id==="laOn"){ state.laMinor=e.target.checked; store.set("rehamo:la", state.laMinor); render(); }
   if(e.target.id==="romanOn"){ state.roman=e.target.checked; store.set("rehamo:roman", state.roman); render(); }
 });
-$("#playOrig").onclick=()=>{ if(play&&play.mode==="orig") stop(); else { const ou=origUnits(); playRange(0,ou.length,ou,"orig"); } };
 const TERM_TEXT = {
   ct:["和声音","コードを形づくる音です（根音 R・3度・5度・7度など）。メロディがこの音だと、コードによく溶け込みます。"],
   tn:["テンション","コードの音には含まれないけれど、重ねると響きを豊かにする音です（9・11・13度など）。ジャズやポップスでは、強拍や長い音にあっても「しゃれた響き」として使えます。"],
@@ -283,16 +283,17 @@ $("#plansBar").addEventListener("change", e=>{
 
 
 $("#copyProg").onclick=async()=>{
-  const t=progText(), ok=await copyText(t), b=$("#copyProg"), box=$("#progBox");
-  if(ok){ box.hidden=true; b.textContent="コピーしました"; }
-  else { box.value=t; box.hidden=false; box.focus(); box.select(); b.textContent="下に表示しました"; }   // clipboard refused: show it for manual copying
-  setTimeout(()=>{ b.textContent="コード進行をコピー"; }, 1800);
+  // the item's first text node is its label (the small line under it stays)
+  const t=progText(), ok=await copyText(t), b=$("#copyProg"), box=$("#progBox"), lab=b.firstChild;
+  if(ok){ box.hidden=true; lab.textContent="コピーしました"; }
+  else { closeMenus(); box.value=t; box.hidden=false; box.focus(); box.select(); lab.textContent="下に表示しました"; }   // clipboard refused: show it for manual copying
+  setTimeout(()=>{ lab.textContent="コード進行をコピー"; }, 1800);
 };
-$("#reset").onclick=()=>{ const pn = plans.list.length>1 ? plans.list[plans.cur].name+"の" : "";
+$("#reset").onclick=()=>{ closeMenus(); const pn = plans.list.length>1 ? plans.list[plans.cur].name+"の" : "";
   $("#resetMsg").textContent = state.harm?`${pn}置いたコードをすべて消しますか？`:`${pn}置き換えをすべて元に戻しますか？`;
-  $("#reset").hidden=true; $("#resetConfirm").hidden=false; $("#resetYes").focus(); };
-$("#resetNo").onclick=()=>{ $("#resetConfirm").hidden=true; $("#reset").hidden=false; };
-$("#resetYes").onclick=()=>{ $("#resetConfirm").hidden=true; $("#reset").hidden=false; stop();
+  $("#resetConfirm").hidden=false; $("#resetYes").focus(); };
+$("#resetNo").onclick=()=>{ $("#resetConfirm").hidden=true; };
+$("#resetYes").onclick=()=>{ $("#resetConfirm").hidden=true; stop();
   rev={target:null,chain:[]}; state.chords=state.harm?emptyUnits():origUnits(); state.sel=Math.min(state.sel,state.chords.length-1); save(); render(); };
 $("#undoBtn").onclick=()=>histGo(-1);
 $("#redoBtn").onclick=()=>histGo(1);
@@ -305,7 +306,7 @@ document.addEventListener("keydown",e=>{
     e.preventDefault(); histGo(e.key.toLowerCase()==="y" || e.shiftKey ? 1 : -1); return;
   }
   if(e.key===" " && spaceFree()){
-    e.preventDefault(); if(play) stop(); else playRange(state.sel, state.chords.length, state.chords, "here"); return;
+    e.preventDefault(); playFromBar(); return;
   }
   if(/^[A-Ga-g]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey){
     e.preventDefault(); openQuick(e.key.toUpperCase()); return;
@@ -346,6 +347,70 @@ $("#quickIn").addEventListener("keydown", e=>{
     if(i<state.chords.length-1){ state.sel=i+1; render(); }
   }
 });
+
+// ---------- menus (⚙, ⋯, どこから, 音量) ----------
+// A .menu holds its button and a .pop; one open at a time (a menu inside an open one keeps it open).
+// Clicks inside a pop keep it open (sliders, checkboxes); a choice closes it where it is handled.
+// Escape closes the innermost open menu and gives the focus back to its button.
+function closeMenus(keep){
+  document.querySelectorAll(".menu.open").forEach(m=>{ if(keep && m.contains(keep)) return;
+    m.classList.remove("open"); m.querySelector(":scope>button").setAttribute("aria-expanded","false"); });
+}
+document.querySelectorAll(".menu").forEach(m=>{
+  const b=m.querySelector(":scope>button");
+  b.addEventListener("click", e=>{
+    const on=!m.classList.contains("open"); closeMenus(m);
+    m.classList.toggle("open", on); b.setAttribute("aria-expanded", String(on));
+    if(on && e.detail===0){ const f=m.querySelector(":scope>.pop button, :scope>.pop select, :scope>.pop input"); f&&f.focus(); }   // opened from the keyboard
+  });
+});
+document.addEventListener("click", e=>{ if(!e.target.closest(".menu")) closeMenus(); });
+document.addEventListener("keydown", e=>{
+  if(e.key!=="Escape") return;
+  const open=[...document.querySelectorAll(".menu.open")]; if(!open.length) return;
+  const m=open[open.length-1], b=m.querySelector(":scope>button");
+  m.classList.remove("open"); b.setAttribute("aria-expanded","false"); b.focus(); e.stopPropagation();
+}, true);
+
+// ---------- the play bar (D79 案A) ----------
+// ▶ 再生 plays from where どこから says, the chords 原曲 | いまの案 says; Space does the same. Neither choice
+// is saved (the storage keys and their shapes stay as they were). The modes are the ones the old buttons used,
+// so playback (rangeEvents, the clock, repeats) is unchanged: いまの案 from the selected cell = "here",
+// from the bar before = "prevbar", from the start = "all", the four bars around = "cmp" (and "orig",
+// "plan", "plancmp" for the original and the compared plan).
+// [wide, narrow] labels of どこから on its button
+const FROM_LABEL = {all:["最初から","最初"], sel:["選んだ枠から","枠から"], prev:["前の小節から","前小節"], around:["まわり4小節","まわり"]};
+let playFrom="sel", playSrc="now";
+function playFromBar(){
+  if(play){ stop(); return; }
+  if(playSrc==="plan" && cmpPlan==null) playSrc="now";
+  if(playFrom==="around"){ playCompare(playSrc==="orig" ? "orig" : playSrc==="plan" ? "plancmp" : "cmp"); return; }
+  const U = playSrc==="orig" ? origUnits() : playSrc==="plan" ? planCells(cmpPlan) : state.chords;
+  const mode = playSrc==="orig" ? "orig" : playSrc==="plan" ? "plan" : ({all:"all", sel:"here", prev:"prevbar"})[playFrom];
+  const s = state.chords[state.sel].s, beat = playFrom==="sel" ? s : playFrom==="prev" ? Math.max(0, Math.floor(s/song.bpb)-1)*song.bpb : 0;
+  const from = playFrom==="all" ? 0 : Math.max(0, U.findIndex(x=>x.s+x.l>beat+1e-6));
+  playRange(from, U.length, U, mode);
+}
+$("#playBtn").onclick=playFromBar;
+document.querySelectorAll("#fromMenu [data-from]").forEach(b=>b.onclick=()=>{
+  playFrom=b.dataset.from; $("#fromLabel").innerHTML=`<span class="w-wide">${FROM_LABEL[playFrom][0]}</span><span class="w-narrow">${FROM_LABEL[playFrom][1]}</span>`;
+  document.querySelectorAll("#fromMenu [data-from]").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
+  closeMenus(); $("#fromMenu>button").focus();
+});
+// 原曲 | いまの案 (| the compared plan): 原曲 is hidden in 伴奏付け until the answer is shown, as 原曲で再生 was
+function renderSrcSeg(){
+  const hideOrig = state.harm && !state.reveal;
+  if((hideOrig && playSrc==="orig") || (cmpPlan==null && playSrc==="plan")) playSrc="now";
+  const cur = plans.list.length>1 ? plans.list[plans.cur].name : null;
+  const items = [...(hideOrig ? [] : [["orig","原曲","原曲"]]), ["now", cur||"いまの案", cur||"案"], ...(cmpPlan!=null ? [["plan", plans.list[cmpPlan].name, plans.list[cmpPlan].name]] : [])];
+  const seg=$("#srcSeg"); seg.hidden = items.length<2;
+  seg.innerHTML = items.map(([v,w,n])=>`<button type="button" data-src="${v}" aria-pressed="${v===playSrc}">${w===n?esc(w):`<span class="w-wide">${esc(w)}</span><span class="w-narrow">${esc(n)}</span>`}</button>`).join("");
+}
+// switching while playing plays the same span again with the other chords (to compare)
+$("#srcSeg").addEventListener("click", e=>{ const b=e.target.closest("[data-src]"); if(!b || b.dataset.src===playSrc) return;
+  playSrc=b.dataset.src; renderSrcSeg(); if(play){ stop(); playFromBar(); } });
+// the play bar stays at the top while the page scrolls; the right-hand panel sticks just below it
+if(window.ResizeObserver) new ResizeObserver(()=>document.documentElement.style.setProperty("--pbar-h", $("#pbar").offsetHeight+"px")).observe($("#pbar"));
 
 restoreTab(); applyHarmUi();
 if(!store.get("rehamo:intro")) $("#intro").hidden=false;

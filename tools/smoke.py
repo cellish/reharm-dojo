@@ -90,7 +90,7 @@ with sync_playwright() as p:
     def wait_passes(k):
         try: pg.wait_for_function(f"passes.length>={k}", timeout=8000)
         except Exception: pass   # reported by the check below
-    ev('$("#hearHere").click()'); ev("mergeNext(0); render()"); wait_passes(2)
+    ev('$("#playBtn").click()'); ev("mergeNext(0); render()"); wait_passes(2)
     ev("splitUnit(0); render()"); wait_passes(3)
     loop = ev("[!!play, passes.length, passes[passes.length-1], state.chords.length]")
     if not loop[0] or loop[1] < 3 or loop[2][1] != loop[3]:

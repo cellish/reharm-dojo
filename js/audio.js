@@ -93,11 +93,8 @@ function markPlaying(i){
   if(i>=0) document.querySelectorAll(`#sheet [data-i="${i}"]`).forEach(e=>e.classList.add("playing"));
 }
 function playButtons(){
-  $("#playAll").textContent = play&&play.mode==="all" ? "■ 停止" : "▶ 全体を再生";
-  $("#playOrig").textContent = play&&play.mode==="orig" ? "■ 停止" : "原曲で再生";
-  const hh=$("#hearHere"), hp=$("#hearPrev");
-  if(hh) hh.textContent = play&&play.mode==="here" ? "■ 停止" : "▶ ここから";
-  if(hp) hp.textContent = play&&play.mode==="prevbar" ? "■ 停止" : "▶ 前小節から";
+  // the play bar's button stops whatever is playing (also what the right-hand panel started)
+  $("#playBtn").textContent = play ? "■ 停止" : "▶ 再生";
   // the beginner course's playback: a stop button, and the review step's two buttons
   const cs=$("#cStop"); if(cs) cs.hidden = !(play && COURSE_PLAY.has(play.mode));
   const co=$("#cHearO"), cn=$("#cHearN");

@@ -65,15 +65,12 @@ function selbarHtml(i){
     <span class="selchord">${esc(sym(c))}</span>
     <div class="imeta">${state.harm&&!state.reveal?"":`<span class="m-orig">原曲 <b>${esc(sym(o))}</b></span>`}<span class="m-fn">${termBtn("fn","機能")} ${fnText(A)}</span>${A.roman?`<span class="m-deg">${termBtn("deg","度数")} <b>${esc(A.roman)}</b>${A.alt?`（${esc(A.alt)}）`:""}</span>`:""}${away?`<span class="m-key">ここは <b>${esc(droot(K.tonic))}${K.minor?"m":""}</b> に転調中</span>`:""}<span class="m-next">次 <b>${next?esc(sym(next)):"（終わり）"}</b></span></div>
     <span class="selbtns">
-      <button class="btn" id="hearPrev">${play&&play.mode==="prevbar"?"■ 停止":"▶ 前小節から"}</button>
-      <button class="btn primary" id="hearHere">${play&&play.mode==="here"?"■ 停止":"▶ ここから"}</button>
       <button class="btn" id="splitBtn" ${c.l<2?"disabled":""} title="この枠を2つに分けて、別々のコードを置けるようにする">枠を分割</button>
       <button class="btn" id="mergeBtn" ${canMerge(i)?"":"disabled"} title="次の枠とまとめて1つにする">次と結合</button>
       ${state.harm?`<button class="btn" id="revert" ${c.root?"":"disabled"}>コードを消す</button>`:`<button class="btn" id="revert" ${isChanged(i)?"":"disabled"}>原曲に戻す</button>`}
     </span>
   </div>
-  <div class="rolerow"><span class="pill ${v}">${VERDICT_TEXT[v]}</span><span class="vmsg">${verdictMsg(roles,v)}</span>${answerNote(i)?`<span class="ansnote">${esc(answerNote(i))}</span>`:""}
-    ${state.harm&&!state.reveal&&cmpPlan==null?"":`<span class="cmpset" title="選んだ枠のまわり4小節を聴き比べます">聴き比べ ${state.harm&&!state.reveal?"":`<button class="btn small" id="selCmpO">▶ 原曲</button>`}<button class="btn small" id="selCmpN">▶ ${plans.list.length>1?esc(plans.list[plans.cur].name):"いま"}</button>${cmpPlan!=null?`<button class="btn small" id="selCmpP">▶ ${esc(plans.list[cmpPlan].name)}</button>`:""}</span>`}</div>`;
+  <div class="rolerow"><span class="pill ${v}">${VERDICT_TEXT[v]}</span><span class="vmsg">${verdictMsg(roles,v)}</span>${answerNote(i)?`<span class="ansnote">${esc(answerNote(i))}</span>`:""}</div>`;
 }
 function candButton(cd, i, attrs, extra){
   const rs=rolesFor(cd,i), vv=verdict(rs);
@@ -156,7 +153,7 @@ function candHtml(i){
     <select id="mQual" aria-label="種類">${Object.keys(Q).map(k=>`<option value="${k}"${k===c.q?" selected":""}>${k===""?"（メジャー）":esc(Q[k].show)}</option>`).join("")}</select>
     <select id="mBass" aria-label="ベース"><option value="">ベース指定なし</option>${MANUAL_ROOTS.map(r=>`<option value="${r}"${c.bass&&rootPc(r)===rootPc(c.bass)?" selected":""}>/${droot(r)}</option>`).join("")}</select>
     <button class="btn" id="mApply">置く</button>
-  </div><p class="hint" style="margin-top:6px">候補を押すとその枠に置き、次の枠までを再生します。</p></div>`;
+  </div></div>`;
   return h;
 }
 function revHtml(){
@@ -167,7 +164,6 @@ function revHtml(){
       <h2>着地点から作る<span>着地点を決めて、そこへ向かうコードを手前に積んでいく</span></h2>
       <ol class="steps"><li class="on">着地点（一時的な I）を決める</li><li>直前に、着地点へ向かうコードを置く</li><li>さらに手前へさかのぼる</li></ol>
       <p class="hint">着地点のコードが、そのまま「I」になります。IIm や IV を選べば、そのコードへのセカンダリードミナントを作る練習になります。</p>
-      <p class="hint">4和音化・代理・借用など、着地点へ向かう以外の色づけは「置き換え候補」タブで行います。</p>
       <div class="revsel"><span>選んでいる枠：<b>${slotName(i)}</b> の <b class="cn">${esc(sym(state.chords[i]))}</b></span>
         <button class="btn primary" id="setTarget" ${i===0||!state.chords[i].root?"disabled":""}>この枠を着地点にする</button></div>
       ${i===0?`<p class="hint">最初の枠は、手前に枠がないので着地点にできません。</p>`:""}
@@ -182,8 +178,7 @@ function revHtml(){
   const KT={tonic:T.root, pc:rootPc(T.root), minor:isMinorish(T.q)}, deg=c=>romanOf(c,KT);
   let h=`<div class="revbox">
     <h2>着地点から作る<span>着地点 ${slotName(t)} の ${esc(sym(T))} を ${KT.minor?"Im":"I"} とみなす</span></h2>
-    <div class="chainrow">${order.map((k,j)=>`<span class="clink${k===t?" t":""}"><b>${esc(sym(state.chords[k]))}</b><small>${esc(deg(state.chords[k]))}</small></span>${j<order.length-1?'<span class="arr">→</span>':""}`).join("")}</div>
-    <p class="hint chainnote">下の小さな字は、着地点を ${KT.minor?"Im":"I"} とみたときの度数です。</p>
+    <div class="chainrow">${order.map((k,j)=>`<span class="clink${k===t?" t":""}"><b>${esc(sym(state.chords[k]))}</b><small title="着地点を ${KT.minor?"Im":"I"} とみたときの度数">${esc(deg(state.chords[k]))}</small></span>${j<order.length-1?'<span class="arr">→</span>':""}`).join("")}</div>
     <div class="irow">
       <button class="btn" id="revPlay">▶ 流れを聴く</button>
       <button class="btn" id="revUndo" ${rev.chain.length?"":"disabled"}>一つ戻す</button>
@@ -390,7 +385,7 @@ function guideHtml(){
     const iss=flowIssues();
     const strip=barStrip(state.chords, (u,k)=>{ const A=analyze(u,keyAt(u.s));
       return `<button class="fn f-${A.fn||"x"}${k===i?" cur":""}" data-go="${k}" title="${slotName(k)}${A.note?"："+A.note:""}"><b>${esc(sym(u))}</b><small>${fnMark(A)}</small></button>`; });
-    h+=`<p class="hint">${glossed(`コードの機能が、T（トニック）→ S（サブドミナント）→ D（ドミナント）→ T の流れになっているかを見ます。押すとその枠を選びます。`)}</p>
+    h+=`<p class="hint">${glossed(`コードの機能が、T（トニック）→ S（サブドミナント）→ D（ドミナント）→ T の流れになっているかを見ます。`)}</p>
       <div class="fstrip">${strip}</div>
       ${iss.length?`<ul class="issues">${iss.map(x=>`<li class="${x.kind}"><button data-go="${x.i}">${esc(x.text)}</button></li>`).join("")}</ul>`:`<p class="hint good">気になる点はありません。「原曲のコードを見る」で答え合わせもできます。</p>`}`;
   }
@@ -483,7 +478,7 @@ function rGuideHtml(){
     const ou=origUnits();
     const strip=barStrip(ou, (u,k)=>{ const A=analyze(u,keyAt(u.s)), ui=unitAt(u.s);
       return `<button class="fn f-${A.fn||"x"}${ui===i?" cur":""}${ends.has(ui)?" end":""}" data-go="${ui}" title="${slotName(ui)}${A.note?"："+A.note:""}"><b>${esc(sym(u))}</b><small>${fnMark(A)}</small></button>`; });
-    h+=`<div class="fstrip">${strip}</div><p class="hint" style="font-size:12.5px">下線のある枠がフレーズの終わりです。「→」は次のコードへ向かうコード（セカンダリードミナントなど）です。押すとその枠を選びます。</p>
+    h+=`<div class="fstrip">${strip}</div><p class="hint" style="font-size:12.5px">下線のある枠がフレーズの終わりです。「→」は次のコードへ向かうコード（セカンダリードミナントなど）です。</p>
       <div class="gbtns"><button class="btn small" id="cmpO">▶ 原曲を聴く</button></div>`;
   } else if(id==="review"){
     const n=state.chords.length, changed=state.chords.filter((u,k)=>isChanged(k)).length;
@@ -494,7 +489,7 @@ function rGuideHtml(){
     bads.forEach(k=>iss.push({kind:"bad", i:k, text:`${slotName(k)}：骨格の音が ${sym(state.chords[k])} とぶつかっています。狙った緊張か、聴いて確かめましょう。`}));
     TECH_ORDER.forEach(t=>{ const c=rStepCount(t); if(c) iss.push({kind:"good", i:null, text:`${TECH[t].name}：${c} か所`}); });
     h+=`<ul class="issues">${iss.map(x=>`<li class="${x.kind}"><button ${x.i!=null?`data-go="${x.i}"`:"disabled"}>${esc(x.text)}</button></li>`).join("")}</ul>
-      <p class="hint">選んだ枠のバーの「聴き比べ」で、原曲といまのコードを聴き比べられます。気に入らない所は「原曲に戻す」か、Ctrl+Z で戻せます。</p>`;
+      <p class="hint">再生バーの「原曲 | いまの案」で、原曲といまのコードを聴き比べられます（「どこから」を「まわり4小節」にすると選んだ枠のまわりだけ）。気に入らない所は「原曲に戻す」か、Ctrl+Z で戻せます。</p>`;
   } else {
     const opts=rStepCands(id,i), usable=state.chords.map((u,k)=>k).filter(k=>rStepUsable(id,k));
     const cnt=rStepCount(id), goal=["toward","chrom","cliche","cadence"].includes(id)?1:2;
@@ -560,15 +555,7 @@ function renderInspBody(){
   el.innerHTML = tabs + tabContent;
   el.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{ state.tab=b.dataset.tab; store.set(tabKey(),state.tab); el.scrollTop=0; renderInsp(); });
   if(el.dataset.sel!==String(i)){ el.scrollTop=0; el.dataset.sel=i; }
-  $("#hearHere").onclick=()=>{ if(play&&play.mode==="here") stop(); else playRange(i, state.chords.length, state.chords, "here"); };
-  $("#hearPrev").onclick=()=>{ if(play&&play.mode==="prevbar") stop(); else {
-    const bar=Math.floor(state.chords[i].s/song.bpb), from=unitAt(Math.max(0,bar-1)*song.bpb);
-    playRange(Math.max(0,from), state.chords.length, state.chords, "prevbar"); } };
   $("#revert").onclick=()=>{ if(state.harm){ const u=state.chords[i]; state.chords[i]={s:u.s,l:u.l,root:null,q:null}; save(); render(); } else { restoreOrig(i); render(); previewSel(); } };
-  const sco=$("#selCmpO"), scn=$("#selCmpN");
-  if(sco) sco.onclick=()=>{ if(play&&play.mode==="orig") stop(); else playCompare("orig"); };
-  if(scn) scn.onclick=()=>{ if(play&&play.mode==="cmp") stop(); else playCompare("cmp"); };
-  const scp=$("#selCmpP"); if(scp) scp.onclick=()=>{ if(play&&play.mode==="plancmp") stop(); else playCompare("plancmp"); };
   $("#splitBtn").onclick=()=>{ splitUnit(i); render(); };
   $("#mergeBtn").onclick=()=>{ mergeNext(i); render(); };
   if(state.tab==="course"){ bindCourse(el); return; }
@@ -786,12 +773,10 @@ function courseHtml(){
         ${c.basic ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
           <span style="font-size:12.5px; font-weight:700; color:var(--ink-2);">1.</span>
           <button class="btn small${state.genre==='basic' && !state.pendingGenre?' primary':''}" data-genre="basic">${esc(c.basic.label)}</button>
-          <span class="hint" style="margin:0; font-size:12px;">基本手法を体験しよう</span>
         </div>` : ""}
         ${subGenres.length ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px;">
           <span style="font-size:12.5px; font-weight:700; color:var(--ink-2);">2.</span>
           ${subGenres.map(g => `<button class="btn small${state.genre===g && !state.pendingGenre?' primary':''}" data-genre="${g}">${esc(c[g].label)}</button>`).join("")}
-          <span class="hint" style="margin:0; font-size:12px;">さらにアレンジを加えよう</span>
         </div>` : ""}
         ${state.pendingGenre ? `
           <div style="width:100%; margin-top:4px; padding:8px 12px; background:var(--mark); color:var(--mark-ink); border-radius:6px; font-size:13px;">
@@ -853,7 +838,7 @@ function courseTaskHtml(t, i){
     return `<p class="hint">${glossed(sayText(t.say))}</p>
       <div class="cspots">${(t.spots||[]).map((s,k)=>`<div class="gitem"><b>${s.bar}小節目周辺</b>
         <div class="gbtns"><button class="btn small" data-hear-setup="${k}">▶ 聴く</button></div></div>`).join("")}</div>
-      <p class="hint">調整された土台を聴いて確かめたら、「次へ」でアレンジを始めましょう。</p>`;
+      <p class="hint">土台を聴いて確かめましょう。</p>`;
   }
   if(t.step==="rhythm") return `<p class="hint">${glossed(sayText(t.say))}</p><p class="hint">入門では、はじめから原曲と同じ枠にしてあります。</p>`;
   if(t.step==="review") return reviewHtml();
@@ -865,8 +850,7 @@ function courseTaskHtml(t, i){
   let h=`<p class="hint"><b>${slotName(ti)}</b>：${glossed(sayText(t.say))}</p>`;
   if(done){
     h+=`<p class="cmsg good">✓ このお題は済みました。いまのコード：${esc(sym(state.chords[ti]))}</p>${cmsgHtml()}
-      <div class="gbtns"><button class="btn small" id="cRedo">このお題をもう一度</button></div>
-      <p class="hint">「次へ」で、次のお題に進みます。</p>`;
+      <div class="gbtns"><button class="btn small" id="cRedo">このお題をもう一度</button></div>`;
     return h;
   }
   const needCl4 = t.needCliche4 && !(state.chords.length>=4 && [0,1,2,3].every(k=>state.chords[k].l===2 && same(state.chords[k], {root:"C",q:""})));
@@ -1071,7 +1055,7 @@ function bindCourse(el){
     }
     const label=entryLabel(r.it, ti);
     placeEntry(t, r.it, ti); markDone(t.id);
-    cmsg={kind:"good", text: state.autoPlay ? `${label} を置きました。前後の小節を鳴らします。原曲と比べるときは、上の「聴き比べ」の「▶ 原曲」を押します。` : `${label} を置きました。「▶ 前小節から」や上の「聴き比べ」で響きを確かめられます。`};
+    cmsg={kind:"good", text: state.autoPlay ? `${label} を置きました。前後の小節を鳴らします。原曲と比べるときは、再生バーで「原曲」を選んで ▶ を押します。` : `${label} を置きました。再生バーの ▶ で響きを確かめられます（「原曲 | いまの案」で聴き比べ）。`};
     state.sel=ti; render(); if(state.autoPlay) playCourse(state.chords); });
   const ce=$("#cEmpty"); if(ce) ce.onclick=()=>{ const k=fillOrder().find(j=>j!==i && !state.chords[j].root); if(k!=null) selectCell(k); };
   const cf=$("#cFill"); if(cf) cf.onclick=()=>{

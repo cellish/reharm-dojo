@@ -398,3 +398,62 @@ h2{font-size:13px;font-weight:700;margin:0 0 8px;letter-spacing:.04em;color:var(
 .course .gnav .btn{min-width:0}
 .course .gnav .btn small{font-size:11px;font-weight:500}
 .course .gnav #cNext{margin-left:auto}
+
+/* ---------- the top, the song row and the play bar (QUEUE T101: D68, D79 案A, D80) ---------- */
+.tophead{align-items:center;justify-content:flex-start}
+.tophead .sp,.songbar .sp,.pbar .sp{flex:1}
+.modesw button{min-width:0;padding:7px 16px;align-items:center}
+.songbar{padding:8px 12px}
+.btn.icon{min-width:2.5em;text-align:center;padding-left:8px;padding-right:8px}
+.w-narrow{display:none}
+/* menus: a button and its .pop (app.js: closeMenus) */
+.menu{position:relative;display:inline-flex}
+.menu>.pop{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:40;min-width:14em;box-sizing:border-box;
+  background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;flex-direction:column;gap:8px;
+  box-shadow:0 10px 24px -10px color-mix(in srgb,var(--ink) 40%,transparent)}
+.menu.open>.pop{display:flex}
+.menu.right>.pop{left:auto;right:0}
+.pop .opt{all:unset;cursor:pointer;padding:5px 8px;border-radius:6px;font-size:13.5px;line-height:1.4}
+.pop .opt small{display:block;color:var(--ink-2);font-size:11px}
+.pop .opt:hover,.pop .opt:focus-visible{background:var(--soft)}
+.pop .opt:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.pop .opt[aria-pressed="true"]{background:var(--soft);font-weight:700}
+.pop .opt.warn{color:var(--nc)}
+.pop .opt[hidden]{display:none}
+.popl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+/* the play bar stays at the top of the window while the page scrolls */
+.pbar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;
+  box-shadow:0 6px 16px -10px color-mix(in srgb,var(--ink) 30%,transparent)}
+.pbar .seg button{font-size:13px}
+.pbar .seg[hidden]{display:none}
+#playBtn{min-width:6.2em}
+/* the accompaniment, tempo, repeat and volume: in the bar on wide screens, under ⋯ on narrow ones */
+.pbmore>button{display:none}
+.pbmore>.pop{display:flex;position:static;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;padding:0;border:0;box-shadow:none;background:none}
+@media (min-width:721px){ .insp{top:calc(var(--pbar-h,0px) + 12px);max-height:calc(100vh - var(--pbar-h,0px) - 24px)} }   /* on narrow screens the panel is a sheet at the bottom */
+.intromode{margin:0 0 6px;font-weight:500}
+.introsub{font-size:13px;margin:10px 0 4px;color:var(--ink-2)}
+.introkeys{margin:0;padding-left:1.3em;font-size:13px;line-height:1.7}
+.introkeys kbd{font:12px ui-monospace,Menlo,monospace;border:1px solid var(--rule);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--soft)}
+.introkeys code{font-family:ui-monospace,Menlo,monospace;background:var(--soft);padding:0 4px;border-radius:3px}
+@media (max-width:720px){
+  .w-wide{display:none}
+  .w-narrow{display:inline}
+  .pop .opt.w-narrow{display:block}
+  h1 .en{display:none}
+  .tophead{gap:10px}
+  .tophead .modesw{order:5;flex-basis:100%}
+  .tophead .modesw button{flex:1;justify-content:center}
+  .songbar #songSel{flex:1;min-width:0}
+  .songbar #keySel{max-width:5.5em}
+  .songbar,.pbar{padding:8px 10px;gap:6px}
+  #playBtn{min-width:0}
+  .pbar{z-index:15}   /* under the right-hand panel, a sheet fixed at the bottom (z-index 20) */
+  .pbar:has(.menu.open){z-index:25}   /* but its menus open over the sheet */
+  .pbmore>button{display:inline-block}
+  .pbmore>.pop{display:none;position:absolute;flex-direction:column;align-items:stretch;min-width:15em;padding:10px 12px;border:1px solid var(--rule);box-shadow:0 10px 24px -10px color-mix(in srgb,var(--ink) 40%,transparent);background:var(--sheet)}
+  .pbmore.open>.pop{display:flex}
+  /* inside ⋯ the volume menu opens in place */
+  .pbmore #volMenu>button{display:none}
+  .pbmore #volMenu>.pop{display:flex;position:static;padding:0;border:0;box-shadow:none;min-width:0}
+}

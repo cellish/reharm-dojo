@@ -148,6 +148,7 @@ function renderPlans(){
     ${canDelete?`<button class="btn small warn" id="planDel">${esc(L[cur].name)}を削除</button>
       <span class="confirm" id="planDelConfirm" hidden>${esc(L[cur].name)}を削除しますか？
         <button class="btn small warn" id="planDelYes">削除</button><button class="btn small" id="planDelNo">やめる</button></span>`:""}`;
+  if(typeof renderSrcSeg==="function") renderSrcSeg();   // the play bar's 原曲 | いまの案 follows the plans
 }
 function render(){
   $("#songSel").value=state.songId;
