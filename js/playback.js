@@ -83,8 +83,10 @@ function rhPattern(style, bpb){
 }
 // The pitch of a placed hit (core expandPattern's entry), with RH's rules as they were in cellEvents (before QUEUE T91):
 // a cell's first hit and its fallback are the bass; "alt" is a 5th (a 4th below from A2 up); the jazz walk is
-// root, 5th, 3rd (minor on isMinorish chords; dim7 keeps today's major 3rd, D66 / QUEUE T94), and on a cell's
-// last beat (cells of two beats or more) a half step into the next cell's bass, from below when it is higher.
+// root, 5th, 3rd, and on a cell's last beat (cells of two beats or more) a half step into the next cell's bass,
+// from below when it is higher. The walk's 3rd is the chord's own (minor when its tones have a minor 3rd and no
+// major one), and on dim and dim7 its 5th is the diminished one (D66, QUEUE T94: isMinorish, which the theory
+// also uses, left out dim, dim7, m11, m11b5 and m69, so the walk played a major 3rd and a perfect 5th there).
 function rhResolve(p){
   const {u, v, next}=p.segment, role=p.hit.role;
   if(role==="voicing") return v.ups;
@@ -96,8 +98,14 @@ function rhResolve(p){
     const nextBass = 40+mod(bassPc(next)+xp.semis-4);
     return nextBass-v.bass>0 ? nextBass-1 : nextBass+1;
   }
-  if(role==="walk1") return altBass;
-  return v.bass + (isMinorish(u.q) ? 3 : 4);
+  if(role==="walk1") return DIM_Q.has(u.q) ? (v.bass>=45 ? v.bass-6 : v.bass+6) : altBass;
+  return v.bass + (hasMinorThird(u.q) ? 3 : 4);
+}
+const DIM_Q = new Set(["dim","dim7"]);
+// From the core's table of qualities; a quality it does not know (none today) falls back to isMinorish
+function hasMinorThird(q){
+  const t=DojoCore.chordQuality(q);
+  return t ? t.tones.includes(3) && !t.tones.includes(4) : isMinorish(q);
 }
 // All events of cells [from, to) of `chords` (and the melody when melOn), from beat b0 to the end of the last cell,
 // with the first note at 0 seconds. o = {bpm, style (one of STYLES), melOn, startBeat?}. Returns {events, b0, b1}.

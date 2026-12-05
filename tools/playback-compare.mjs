@@ -6,7 +6,8 @@
 //   node tools/playback-compare.mjs --through apartFromBass   # pass the base's notes through a function of the
 //                                                    # working tree first (an intended change: only it may differ)
 // Cases: every song × the seven styles × 2 keys, the whole song, from the middle of a chord, cells 2..4,
-// and a set of odd cells (short, split, empty, dim7, slash, sus4, aug) in 4/4 and 3/4. Melody on.
+// a set of odd cells (short, split, empty, dim7, slash, sus4, aug) and whole-bar cells of dim7, dim, m7b5, m7, 7,
+// m6, mM7 and m9, in 4/4 and 3/4. Melody on.
 // Notes are compared in the order (part, t, midi, dur): times and lengths within 2e-6 s, strengths 1e-3.
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
@@ -69,10 +70,18 @@ for (const id of before("Object.keys(SONGS)")) {
 }
 const odd = [{ s: 0, l: 2, root: "C", q: "" }, { s: 2, l: 1, root: "B", q: "dim7" }, { s: 3, l: 1, root: "G", q: "7", bass: "B" }, { s: 4, l: 4, root: "A", q: "m7" },
   { s: 8, l: 1.5, root: "D", q: "7sus4" }, { s: 9.5, l: 2.5, root: "E", q: "aug" }, { s: 12, l: 4 }];
+// Whole-bar cells of the qualities whose jazz walk changed in QUEUE T94 (the 3rd and, on dim and dim7, the 5th),
+// next to ones that must not change. The songs have dim7 only in 2-beat cells, where the walk has no 3rd or 5th.
+// (m11, m11b5 and m69 changed too, but this app cannot voice them: they are not in Q_IDS.)
+const walk = (bpb) => ["dim7", "dim", "m7b5", "m7", "7", "m6", "mM7", "m9"].map((q, k) => ({ s: k * bpb, l: bpb, root: ["B", "C#", "F#", "D", "G", "E", "A", "C"][k], q }));
 for (const songId of ["twinkle", before("Object.keys(SONGS).find(id => buildSong(id).bpb === 3) || null")].filter(Boolean)) {
   const code = `song=buildSong("${songId}"); setKey("C"); state.chords=${JSON.stringify(odd)}; null`;
   setup(before, code); setup(after, code);
   check(`odd cells (${songId}, ${before("song.bpb")}/4)`, 0, 7);
+  const bpb = before(`buildSong("${songId}").bpb`);
+  const code2 = `song=buildSong("${songId}"); setKey("C"); state.chords=${JSON.stringify(walk(bpb))}; null`;
+  setup(before, code2); setup(after, code2);
+  check(`whole-bar walk cells (${songId}, ${bpb}/4)`, 0, 8);
 }
 console.log(`${cases} cases, ${notes} notes, ${bad} differ (base ${base}${through ? ` through ${through}` : ""}${mutate ? ", one pattern value broken" : ""})`);
 process.exit(bad ? 1 : 0);

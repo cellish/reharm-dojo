@@ -140,3 +140,18 @@ test("the chords leave the root to the bass, except over a slash bass", () => {
   load("twinkle", "C", 100);
   assert.ok(run(`voicing({root:"C", q:""}, null, false).ups.some(m => m % 12 === 0)`));
 });
+
+test("the jazz walk plays the chord's own 3rd, and the diminished 5th on dim and dim7 (D66, QUEUE T94)", () => {
+  load("twinkle", "C", 100);
+  const cells = [["B", "dim7"], ["C#", "dim"], ["F#", "m7b5"], ["D", "m7"], ["G", "7"], ["E", "m6"]].map(([root, q], k) => ({ s: k * 4, l: 4, root, q }));
+  run(`state.chords=${JSON.stringify(cells)}; null`);
+  const bass = events(0, cells.length, { bpm: 100, style: "jazz", melOn: false }).filter(e => e.part === "bass").map(e => e.midi);
+  // per cell: root, 5th, 3rd, then the approach to the next cell (relative to the cell's bass)
+  // in semitones above the root's pitch class (the 5th goes below when the bass is high)
+  const walks = cells.map((c, k) => bass.slice(k * 4, k * 4 + 3).map(m => (((m - bass[k * 4]) % 12) + 12) % 12));
+  assert.deepEqual(walks, [[0, 6, 3], [0, 6, 3], [0, 7, 3], [0, 7, 3], [0, 7, 4], [0, 7, 3]]);
+  // every quality of the core's table with a minor 3rd and no major 3rd walks on the minor 3rd (m11, m11b5 and m69
+  // are not in this app's Q_IDS, but the rule must not depend on a list)
+  for (const q of ["m", "m7", "m6", "m7b5", "mM7", "m9", "dim", "dim7", "m11", "m11b5", "m69"]) assert.equal(run(`hasMinorThird(${JSON.stringify(q)})`), true, q);
+  for (const q of ["", "7", "maj7", "6", "7#9", "aug", "sus4", "7sus4"]) assert.equal(run(`hasMinorThird(${JSON.stringify(q)})`), false, q);
+});
