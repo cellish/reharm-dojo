@@ -28,6 +28,17 @@
 
 アプリとしてフォントを同梱して配布するときは、これらのライセンス文も `vendor/` に加えること。
 
+## コード名のフォント（同梱。`vendor/dojo-shared/ui/fonts/`）
+
+コード名の字体（⚙の「コード名」で選ぶ。D81、QUEUE T107）に使う。どれも SIL Open Font License 1.1 で、ファイルに手を加えていない。出どころは `vendor/dojo-shared/ui/fonts/SOURCES.md`。
+
+| 名前 | 用途 | 権利者 | ライセンス文 |
+|---|---|---|---|
+| Barlow Condensed（500・600・700） | コード名の字（既定の組） | The Barlow Project Authors | `vendor/dojo-shared/ui/fonts/BarlowCondensed-OFL.txt` |
+| Leland Text | コード名の ♭・♯・°・ø（既定の組） | MuseScore BVBA（予約名 Leland） | `vendor/dojo-shared/ui/fonts/Leland-OFL.txt` |
+| MuseJazz Text | 手書きの組の字と記号 | Torsten Hämmerle・Abraham Lee | `vendor/dojo-shared/ui/fonts/MuseJazzText-OFL.txt` |
+| Finale Jazz Text・Finale Jazz | 手書き（Finale）の組の字と記号 | MakeMusic（予約名 Finale・Jazz など） | `vendor/dojo-shared/ui/fonts/Finale-OFL.txt` |
+
 ## アイコン
 
 アプリのアイコン（`icons/`）は道場シリーズのために作ったもの。コード名の字は DejaVu Sans Bold（Bitstream Vera License。字の形を図形にして SVG に描き込んだ。フォントは同梱していない）。

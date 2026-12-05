@@ -5,7 +5,7 @@
 // Only this app's own caches are ever deleted (every dojo app shares the cellish.github.io origin).
 self.DOJO_SW = {
   app: 'reharm',
-  version: 9,
+  version: 10,
   shell: [
     './',
     './index.html',
@@ -28,6 +28,15 @@ self.DOJO_SW = {
     './vendor/dojo-shared/ui/src/store.js',
     './vendor/dojo-shared/ui/src/pwa.js',
     './vendor/dojo-shared/ui/src/menu.js',
+    './vendor/dojo-shared/ui/src/chordname.css',
+    './vendor/dojo-shared/ui/src/chordname.js',
+    './vendor/dojo-shared/ui/fonts/BarlowCondensed-500.woff2',
+    './vendor/dojo-shared/ui/fonts/BarlowCondensed-600.woff2',
+    './vendor/dojo-shared/ui/fonts/BarlowCondensed-700.woff2',
+    './vendor/dojo-shared/ui/fonts/FinaleJazz.woff2',
+    './vendor/dojo-shared/ui/fonts/FinaleJazzText.woff2',
+    './vendor/dojo-shared/ui/fonts/LelandText.woff2',
+    './vendor/dojo-shared/ui/fonts/MuseJazzText.woff2',
     './js/songs.js',
     './js/music.js',
     './js/theory.js',

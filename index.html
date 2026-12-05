@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/dojo-shared/ui/src/menu.css">
+<link rel="stylesheet" href="vendor/dojo-shared/ui/src/chordname.css">
 <link rel="stylesheet" href="css/style.css">
 <meta name="theme-color" content="#E9EDF1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1318" media="(prefers-color-scheme: dark)">
@@ -207,6 +208,12 @@ DojoUI.theme.init({key:'dojo.reharm.theme.v1',bg:{light:'#E9EDF1',dark:'#0F1318'
 <script src="vendor/dojo-shared/ui/src/store.js"></script>
 <script src="vendor/dojo-shared/ui/src/pwa.js"></script>
 <script src="vendor/dojo-shared/ui/src/menu.js"></script>
+<script src="vendor/dojo-shared/ui/src/chordname.js"></script>
+<script>
+// Chord names (D81・D82, QUEUE T107): the font set and how dim is written, chosen in the ⚙; read before the
+// first render so the names come out in the chosen form.
+DojoUI.chordName.init({key:'dojo.reharm.chordname.v1'});
+</script>
 <script src="js/songs.js"></script>
 <script src="js/music.js"></script>
 <script src="js/theory.js"></script>
@@ -227,6 +234,11 @@ DojoUI.theme.onChange(()=>{ vfCache.clear(); render(); });
 DojoUI.bindChoice(document.getElementById('themeSel'),{get:DojoUI.theme.get,set:DojoUI.theme.set,onChange:DojoUI.theme.onChange});
 // Language: the mechanism only; the app stays in Japanese for now (D53).
 DojoUI.i18n.init({key:'dojo.reharm.lang.v1',langs:['ja'],fallback:'ja'});
+// ⚙ コード名 (QUEUE T107) between 表示 and 再生の音色, after i18n.init so its labels are Japanese. A new font needs no redraw (CSS); a new dim writing does.
+(function(){ const pop=document.querySelector('#gearMenu .dojo-pop'), sec=DojoUI.chordName.section();
+  pop.insertBefore(sec.el, pop.children[1]||null);
+  let dim=DojoUI.chordName.get().dim;
+  DojoUI.chordName.onChange(cn=>{ if(cn.dim===dim) return; dim=cn.dim; render(); }); })();
 // https only (not file:// nor the page inside Claude)
 DojoUI.registerSW('./sw.js');
 </script>

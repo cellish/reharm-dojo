@@ -251,7 +251,7 @@ function progText(){
   const head=`${song.name}${plans.list.length>1?" "+plans.list[plans.cur].name:""}（Key: ${keyName(xp.name)}、${song.bpb}/4）`, rows=[], degs=[]; let row=[], drow=[];
   for(let b=0;b<song.nbars;b++){
     const cs=state.chords.map((u,k)=>[u,k]).filter(([u])=>u.s>=b*song.bpb-1e-6 && u.s<(b+1)*song.bpb-1e-6);
-    row.push(cs.map(([u])=>u.root?sym(u):"？").join("  "));
+    row.push(cs.map(([u])=>u.root?symText(u):"？").join("  "));
     drow.push(cs.map(([u,k])=>u.root?analyze(u,keyAt(u.s),state.chords[k+1]).roman:"？").join("  "));
     if(row.length===4 || b===song.nbars-1){ rows.push("| "+row.join(" | ")+" |"); degs.push("| "+drow.join(" | ")+" |"); row=[]; drow=[]; }
   }

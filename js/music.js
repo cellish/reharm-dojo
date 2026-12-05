@@ -23,7 +23,7 @@ const Q_IDS = ["", "maj7", "6", "7", "7sus4", "7b9", "m", "m7", "m6", "mM7", "m7
 const Q = Object.fromEntries(Q_IDS.map(id => {
   const t = DojoCore.chordQuality(id);
   if(!t || !t.tensions) throw new Error(`chord quality ${JSON.stringify(id)} has no roles in the core's table`);
-  return [id, {show:t.display, ct:t.toneNames, tn:t.tensions, av:t.avoid}];
+  return [id, {show:t.display, circle:t.displayCircle, ct:t.toneNames, tn:t.tensions, av:t.avoid}];
 }));
 const KIND_TEXT = {ct:"和声音", tn:"テンション", av:"アボイド", nc:"非和声音", un:"階名"};
 const KIND_NOTE = {
@@ -57,7 +57,14 @@ function xposeSpelled(li, oct, alter){
 function dnote(midi){ const nm=(song&&song.spellC&&song.spellC[mod(midi)])||MANUAL_ROOTS[mod(midi)], s=parseSpelled(nm); return xposeSpelled(s.li, Math.floor((midi-s.alter)/12)-1, s.alter); }
 const dnoteName = midi => { const d=dnote(midi); return LETTERS[d.li]+accStr(d.alter); };
 function droot(name){ const s=parseSpelled(name), d=xposeSpelled(s.li,4,s.alter); return LETTERS[d.li]+accStr(d.alter); }
-const sym = c => c && c.root ? droot(c.root) + Q[c.q].show + (c.bass && rootPc(c.bass)!==rootPc(c.root) ? "/"+droot(c.bass) : "") : "？";
+// Chord names as shown: dim, dim7 and m7(♭5) follow the ⚙ choice (D82; DojoUI.chordName, absent in tests).
+// symText keeps the letters for what is copied out, so the progression text is the same whatever is chosen.
+const chordDim = () => (typeof DojoUI!=="undefined" && DojoUI.chordName) ? DojoUI.chordName.get().dim : "text";
+const symOf = (c, dim) => c && c.root ? droot(c.root) + (dim==="circle" && Q[c.q].circle!=null ? Q[c.q].circle : Q[c.q].show) + (c.bass && rootPc(c.bass)!==rootPc(c.root) ? "/"+droot(c.bass) : "") : "？";
+const sym = c => symOf(c, chordDim());
+const symText = c => symOf(c, "text");
+// for HTML: the name in the chord-name font, ♭ ♯ ° ø drawn by DojoUI.chordName (D81; escaped by html())
+const symH = c => (typeof DojoUI!=="undefined" && DojoUI.chordName) ? `<span class="dojo-cn">${DojoUI.chordName.html(sym(c))}</span>` : esc(sym(c));
 const bassPc = c => rootPc(c.bass || c.root);
 const same = (a,b) => {
   if(!a || !b || !a.root || !b.root || a.q!==b.q) return false;

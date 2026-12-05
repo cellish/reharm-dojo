@@ -131,7 +131,7 @@ function selectCell(i){
 // the comparison plan's chord over cell i, shown on the line above the chord name when it differs
 function cmpMark(i){
   const d=planDiff(cmpPlan, state.chords[i]);
-  return d.differs ? `<span class="cmpc">${esc(plans.list[cmpPlan].name)} ${d.o&&d.o.root?esc(sym(d.o)):"—"}</span>` : "";
+  return d.differs ? `<span class="cmpc">${esc(plans.list[cmpPlan].name)} ${d.o&&d.o.root?symH(d.o):"—"}</span>` : "";
 }
 function renderPlans(){
   const L=plans.list, n=L.length, cur=plans.cur;
@@ -175,8 +175,8 @@ function render(){
       else if(state.harm && state.reveal && c.root){ const K=keyAt(c.s), A=analyze(c,K); if(A.fn && A.fn===analyze(o,K).fn) fnMatch++; }
       const cls = (canSet.has(i)?" can":"")+(i===state.sel?" sel":"")+(i===rev.target?" tgt":"")+(chainSet.has(i)?" chain":"")+(cMarks.has(i)?" task":"")+(c.l<=1?" small":"");
       html+=`<button class="slot${cls}" data-i="${i}" aria-label="${slotName(i)} ${esc(sym(c))}">
-        <span class="orig">${cmpPlan!=null ? cmpMark(i) : state.harm ? (state.reveal?`<span class="ans${same(c,o)?" hit":""}">原曲 ${esc(sym(o))}</span>`:esc(c.tech||"")) : (mod_?`<s>${esc(sym(o))}</s> ${esc(c.tech||"")}`:"")}</span>
-        <span class="chord">${esc(sym(c))}<i class="dot ${v}"></i></span>${state.roman?`<span class="rom">${c.root?esc(analyze(c,keyAt(c.s),state.chords[i+1]).roman):"&nbsp;"}</span>`:""}
+        <span class="orig">${cmpPlan!=null ? cmpMark(i) : state.harm ? (state.reveal?`<span class="ans${same(c,o)?" hit":""}">原曲 ${symH(o)}</span>`:esc(c.tech||"")) : (mod_?`<s>${symH(o)}</s> ${esc(c.tech||"")}`:"")}</span>
+        <span class="chord">${symH(c)}<i class="dot ${v}"></i></span>${state.roman?`<span class="rom">${c.root?esc(analyze(c,keyAt(c.s),state.chords[i+1]).roman):"&nbsp;"}</span>`:""}
       </button>`;
     });
     html+=L.svg()+`</div>`;

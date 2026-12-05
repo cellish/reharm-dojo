@@ -11,6 +11,8 @@ img{max-width:100%}
   --ct:#2A7A57; --tn:#2C5FC4; --av:#B86A12; --nc:#C03443;
   --f-chord:"Barlow Condensed","Arial Narrow","Helvetica Neue",sans-serif;
   --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  /* chord names (DojoUI.chordName): anything the chosen set lacks, e.g. ？ */
+  --dojo-cn-fallback:"Helvetica Neue",sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --paper:#0F1318; --sheet:#171C23; --ink:#E5E9EF; --ink-2:#98A4B4; --rule:#2D3643; --soft:#1E242D;
