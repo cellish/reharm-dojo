@@ -48,8 +48,10 @@ function stop(){
 // and the range scheduled again once a 100 ms timer noticed the end, which left a short gap at every seam).
 function playRange(from,to,chords,mode,startBeat,origin){
   stop(); if(!ensureCtx()) return; setMix();
-  const bpm=state.bpm, r=rangeEvents(from, to, chords, {bpm, style:activeStyle(mode), melOn:state.melOn, startBeat}), b0=r.b0, b1=r.b1;
-  const start = origin ?? b0, repeat = state.loop && !ONCE.has(mode);
+  const repeat = state.loop && !ONCE.has(mode);
+  // played once: a range reaching the song's last chord ends on it (QUEUE D78); a repeat goes on with the beat
+  const bpm=state.bpm, r=rangeEvents(from, to, chords, {bpm, style:activeStyle(mode), melOn:state.melOn, startBeat, ending:!repeat}), b0=r.b0, b1=r.b1;
+  const start = origin ?? b0;
   const me={mode,raf:0, from,to,chords, start, end:b1, clock:null, beat:()=>me.clock.position().beat};
   // Pass 0 plays from b0; each repeat plays the whole span from `start`, made when the clock first asks for it,
   // from the cells and settings of that moment (cells may have been merged or split, the melody turned off).

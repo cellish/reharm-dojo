@@ -90,10 +90,14 @@ function rhResolve(p){
   return v.bass>=45 ? v.bass-5 : v.bass+7;   // "alt"
 }
 // All events of cells [from, to) of `chords` (and the melody when melOn), from beat b0 to the end of the last cell,
-// with the first note at 0 seconds. o = {bpm, style (one of STYLES), melOn, startBeat?}. Returns {events, b0, b1}.
+// with the first note at 0 seconds. o = {bpm, style (one of STYLES), melOn, startBeat?, ending?}. Returns {events, b0, b1}.
+// ending: the range is played once (not repeated), so when it reaches the song's last chord, that chord ends the
+// song (endSong below). A repeat must not stop on it, and a range ending earlier is not the end of the song.
 function rangeEvents(from, to, chords, o){
   const spb=60/o.bpm, b0=o.startBeat ?? chords[from].s-(from===0?song.pk:0), b1=chords[to-1].s+chords[to-1].l;
   const isJazz=o.style==="jazz";
+  const last=chords[chords.length-1];
+  const fin=o.ending && to===chords.length && last.root && last.s>=b0-1e-6 ? last : null;
   // The voicing leads from the previous cell's (prevUps), so every cell of the range is voiced in order,
   // also those before the start beat; expandPattern then skips what lies before b0.
   const segments=[];
@@ -106,10 +110,47 @@ function rangeEvents(from, to, chords, o){
   // jazz: the song's walking line, the notes of this range (the same notes whatever range or start is played)
   if(isJazz) for(const w of jazzWalk(chords)) if(w.beat>=b0-1e-6 && w.beat<b1-1e-6)
     note(notes, w.midi, (w.beat-b0)*spb, w.dur*spb, "bass", w.vel);
+  if(fin) endChord(notes, fin, beatTime(fin.s,b0,spb,0,isJazz), (b1-b0)*spb);
   const out=apartFromBass(notes);
   addMelody(out, b0, b1, spb, isJazz, o.melOn);
+  if(fin) holdMelody(out, beatTime(fin.s,b0,spb,0,isJazz), (b1-b0)*spb);
   out.sort((a,b)=>a.t-b.t);
   return {events:out, b0, b1};
+}
+// ---------- How the song ends (QUEUE D78, T98) ----------
+// The author chose by ear (overview/experiments/rh-walk2/, ending "1+2") that in every style the last chord is
+// struck once on its first beat and held to its end, without the style's later hits; its chord is the full,
+// fuller-sounding voicing below and a little stronger. No ritardando.
+// A note belongs to the last chord's first hit when it starts within 80 ms of it (strums spread up to ~70 ms).
+const END_NEAR=.08;
+// notes: the bass and chord notes (seconds); ts, te: the last chord's start and end.
+function endChord(notes, u, ts, te){
+  const inCell=e=>e.t>=ts-.01, near=e=>e.t<=ts+END_NEAR;
+  const keep=notes.filter(e=>!inCell(e) || (e.part==="bass" && near(e)));
+  for(const e of keep) if(inCell(e)){ e.dur=Math.max(e.dur, te-e.t); e.vel=Math.min(1, e.vel*1.08); }
+  // a pattern counted from the bar may have no bass on a chord that starts mid-bar (neosoul): strike its root
+  if(!keep.some(e=>inCell(e) && e.part==="bass")) keep.push({t:ts, midi:voicing(u).bass, dur:te-ts, vel:1, part:"bass"});
+  fullVoicing(u).forEach((m,j)=>keep.push({t:ts+j*.012, midi:m, dur:te-ts-j*.012, vel:1, part:"chord"}));
+  notes.length=0; notes.push(...keep);
+}
+// The last melody note, when it sounds into the last chord (starts there or is held into it), lasts to the
+// chord's end (fills a rest after it).
+function holdMelody(out, ts, te){
+  const mel=out.filter(e=>e.part==="mel");
+  const e=mel.reduce((a,x)=>!a || x.t>a.t ? x : a, null);
+  if(e && e.t+e.dur>ts-.01) e.dur=Math.max(e.dur, te-e.t);
+}
+// The chord tones from its 3rd up, from C3, stacked to four notes, the root among them
+// (C → E3 G3 C4 E4, Am → C3 E3 A3 C4): the prototype's voicing (make-events.mjs, `full`).
+function fullVoicing(u){
+  const root=mod(rootPc(u.root)+xp.semis);
+  const pcs=[...new Set(Object.keys(Q[u.q].ct).map(Number).map(i=>mod(root+i)))];
+  const third=pcs.find(pc=>[3,4].includes(mod(pc-root))) ?? pcs[1] ?? pcs[0];
+  const order=pcs.slice().sort((a,b)=>mod(a-third)-mod(b-third));
+  const full=[]; let m=48+mod(third-48);
+  for(let i=0; full.length<4; i++){ const pc=order[i%order.length]; while(mod(m-pc)) m++; full.push(m); m++; }
+  if(!full.some(x=>mod(x)===root)) full[3]=full[2]+mod(root-full[2]) || full[2]+12;
+  return full;
 }
 // The melody's notes from beat b0 to b1 (ties joined; swung offbeats in jazz), added to out.
 function addMelody(out, b0, b1, spb, isJazz, melOn){

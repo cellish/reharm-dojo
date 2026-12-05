@@ -212,3 +212,43 @@ test("in 3/4 the jazz bass walks three beats a bar", () => {
   assert.deepEqual([bass[0], bass[3], bass[6]].map(e => e.midi % 12), [2, 7, 0]);
   assert.ok(Math.abs(bass[6].dur - 3 * 0.6) < 1e-9, "the last chord holds its root");
 });
+
+// ---------- The song's ending (QUEUE D78, T98) ----------
+const lastStart = (r) => { const u = run("state.chords[state.chords.length-1]"); return (u.s - r.b0) * 60 / 100; };
+
+test("played once, the song's last chord is struck once, full and held to its end, in every style", () => {
+  for (const id of run("Object.keys(SONGS)")) for (const style of run("[...STYLES]")) {
+    load(id, "C", 100);
+    const plainR = run(`rangeEvents(0,state.chords.length,state.chords,{bpm:100,style:"${style}",melOn:true})`);
+    const r = run(`rangeEvents(0,state.chords.length,state.chords,{bpm:100,style:"${style}",melOn:true,ending:true})`);
+    const ts = lastStart(r), te = (r.b1 - r.b0) * 0.6, at = `${id} ${style}`;
+    const before = (l) => l.filter((e) => e.t < ts - 0.01 && !(e.part === "mel" && e.t + e.dur > ts - 0.01));
+    assert.deepEqual(before(r.events), before(plainR.events), `${at}: notes before the last chord changed`);
+    const end = r.events.filter((e) => e.t >= ts - 0.01);
+    assert.ok(end.every((e) => e.t <= ts + 0.08), `${at}: a hit after the first`);
+    for (const e of end) assert.ok(Math.abs(e.t + e.dur - te) < 1e-6, `${at}: ${e.part} ${e.midi} not held to the end`);
+    const chord = end.filter((e) => e.part === "chord");
+    assert.equal(chord.length, 4, `${at}: the last chord has ${chord.length} notes`);
+    assert.ok(chord.every((e) => e.vel === 1), `${at}: the last chord is not stronger`);
+    assert.equal(end.filter((e) => e.part === "bass").length, 1, `${at}: one bass note`);
+    const mel = r.events.filter((e) => e.part === "mel").at(-1);
+    assert.ok(Math.abs(mel.t + mel.dur - te) < 1e-6, `${at}: the melody's last note is not held`);
+  }
+});
+
+test("the last chord's full voicing goes up from its 3rd (C → E3 G3 C4 E4, Am → C3 E3 A3 C4)", () => {
+  load("twinkle", "C", 100);
+  assert.deepEqual(run(`fullVoicing({root:"C", q:""})`), [52, 55, 60, 64]);
+  assert.deepEqual(run(`fullVoicing({root:"A", q:"m"})`), [48, 52, 57, 60]);
+  const g7 = run(`fullVoicing({root:"G", q:"7"})`);
+  assert.equal(g7.length, 4); assert.ok(g7.some((m) => m % 12 === 7), "the root is among them");
+});
+
+test("the ending is left out of repeats, ranges that stop earlier, and plays begun inside the last chord", () => {
+  load("saints", "C", 100);
+  const n = run("state.chords.length"), u = run("state.chords[state.chords.length-1]");
+  const same = (a, b) => assert.deepEqual(a, b);
+  same(events(0, n - 1, { bpm: 100, style: "jpop", melOn: true, ending: true }), events(0, n - 1, { bpm: 100, style: "jpop", melOn: true }));
+  const mid = { bpm: 100, style: "jpop", melOn: true, startBeat: u.s + 1 };
+  same(events(n - 1, n, Object.assign({ ending: true }, mid)), events(n - 1, n, mid));
+});
