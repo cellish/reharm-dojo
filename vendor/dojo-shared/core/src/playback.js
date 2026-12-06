@@ -23,7 +23,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (C) {
   'use strict';
 
-  const version = '0.15.0';
+  const version = '0.16.0';
   const SCHEMA = 'dojo-pattern/1';
   const EPS = 1e-6;   // beats; positions written as decimals (0.48, 1.45) must still land on the cell edges
 

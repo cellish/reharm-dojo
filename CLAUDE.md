@@ -92,7 +92,7 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 - 曲に `pickupBar: true` があると(今は聖者の行進だけ。QUEUE T118)、弱起を1拍目が休符の完全な1小節として描き、それを含めて4小節ずつ段を作る(`padsPickup`)。描き方だけで、曲の時刻・小節の番号(弱起の小節は「0」。段の頭の番号は 4・8・12)・保存の枠・コースの参照・再生は変えない。楽譜データの位置は `start + 1小節`、`render` の `b0` は描く小節の番号(曲の小節は `b0-1`)。
 
 ## 書法コア(dojo-shared)
-- 使っている版: **core 0.15.0**(`vendor/dojo-shared/core/VERSION`)。親フォルダの `dojo-shared/core/` からコピーしたもの。読み込むのは `src/pitch.js`・`src/time.js`・`src/key.js`・`src/chord.js`・`data/chord-qualities.js`・`src/score.js`(後ろの4つは浄書の部品が使う)・`src/playback.js`(伴奏の型。core 0.14.0 から)。
+- 使っている版: **core 0.16.0**(`vendor/dojo-shared/core/VERSION`)。親フォルダの `dojo-shared/core/` からコピーしたもの。読み込むのは `src/pitch.js`・`src/time.js`・`src/key.js`・`src/chord.js`・`data/chord-qualities.js`・`src/score.js`(後ろの4つは浄書の部品が使う)・`src/playback.js`(伴奏の型。core 0.14.0 から)。
 - コード名の読み取り・表示の名前・種類の id はコア(正準のコード種類表)。`Q` の id はすべてコアの表の id で、保存は id で持つ。コアにあってもこのアプリの `Q_IDS` に無い種類(`7alt`・`69` など)は「使えないコード」。
 - 旋律音の役割(和声音・テンション・アボイド・非和声音と度数の名前)はコアの `roleOf`(core 0.7.0 から)。和音と音は「C の枠」のまま渡す(コアは調を見ない)。
 - `dim` は減3和音、`dim7` は減7(D01)。前の版で入力した自分の曲(`rehamo:songs`)の `dim` は、起動時に一度だけ `dim7` に書き換える(`migrateCustomSongs`。曲に `chordsV: 2` を付ける)。
@@ -132,7 +132,7 @@ python3 tools/smoke.py      # 全曲・両モード・全ステップを開き�
 - 取り込み直す手順: `dojo-shared/audio/` の `VERSION`・`CHANGELOG.md`・`src/`・基本のセットの `assets/` を `vendor/dojo-shared/audio/` に上書きでコピー(古い名前のファイルは消す) → `node --test`・`python3 tools/smoke.py`・ブラウザで各スタイルの再生・ループ・止める。dojo-shared の `audio/CHANGELOG.md` の「取り込み済みのアプリ」の RH の行も直す(別のコミット)。
 
 ## UI 基盤(dojo-shared ui)
-- 使っている版: **ui 0.9.0**(`vendor/dojo-shared/ui/VERSION`。`src/`(js と css)・`fonts/` と `VERSION`・`CHANGELOG.md` を写す)。コード名は `DojoUI.chordName`(QUEUE T107): 文字列は `sym(c)`(dim の書き方は⚙の選択。`js/music.js`)、HTML に入れるときは `symH(c)`(`<span class="dojo-cn">` で字体と ♭・♯・°・ø を組む)、書き出し(コピー)は `symText(c)`(いつも文字の書き方)。⚙の「コード名」の欄は `section()`、dim を変えたら `render()`。2026-12-02 に載せ替えた(QUEUE T70、D56 の4番目)。右上の⚙は歯車の絵(ui 0.7.0 の `.dojo-gear`、「使い方」と同じ 38px の正方形。T113)。⚙・⋯・どこから・音量のメニューは `DojoUI.menu`(ui 0.3.0。この道場の T101 の作りを部品にしたもの、T79)。見た目は `menu.css` に、色の変数 `--dojo-menu-*` を `css/style.css` で入れる。
+- 使っている版: **ui 0.10.0**(`vendor/dojo-shared/ui/VERSION`。`src/`(js と css)・`fonts/` と `VERSION`・`CHANGELOG.md` を写す)。コード名は `DojoUI.chordName`(QUEUE T107): 文字列は `sym(c)`(dim と maj7 の書き方は⚙の選択。maj7 は core の `majSuffix`、T125。`js/music.js`)、HTML に入れるときは `symH(c)`(`<span class="dojo-cn">` で字体と ♭・♯・°・ø を組む)、書き出し(コピー)は `symText(c)`(いつも文字の書き方)。⚙の「コード名」の欄は `section()`、dim か maj7 の書き方を変えたら `render()`。2026-12-02 に載せ替えた(QUEUE T70、D56 の4番目)。右上の⚙は歯車の絵(ui 0.7.0 の `.dojo-gear`、「使い方」と同じ 38px の正方形。T113)。⚙・⋯・どこから・音量のメニューは `DojoUI.menu`(ui 0.3.0。この道場の T101 の作りを部品にしたもの、T79)。見た目は `menu.css` に、色の変数 `--dojo-menu-*` を `css/style.css` で入れる。
 - 保存: `js/state.js` の `store`(上の表)。前の版の自分の曲の `dim` → `dim7` の移行(`migrateCustomSongs`)はそのまま。テスト(`test/*.mjs`)は state.js の前に `vendor/dojo-shared/ui/src/store.js` を読む。
 - 配色: 右上の⚙の中の「配色」(`DojoUI.theme`、キー `dojo.reharm.theme.v1`。D54)。楽譜の色は描くときに CSS から読んで段ごとに作り置くので、テーマが変わったら `vfCache` を捨てて `render()` する(`index.html` の最後のスクリプト)。
 - 言語: 仕組みだけで日本語のみ(D53)。sw.js の登録は `DojoUI.registerSW('./sw.js')`(https のときだけ)。

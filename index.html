@@ -41,7 +41,7 @@ DojoUI.theme.init({key:'dojo.reharm.theme.v1',bg:{light:'#E9EDF1',dark:'#0F1318'
         <button class="btn icon dojo-gear" aria-haspopup="true" aria-expanded="false" aria-label="設定" title="設定"><span class="dojo-ico" data-ico="gear"></span></button>
         <div class="dojo-pop" role="group" aria-label="設定">
           <div class="dojo-sec"><h3 class="dojo-head">表示</h3>
-            <div class="dojo-row"><span class="dojo-lbl"><span class="dojo-ico" data-ico="theme"></span>配色</span><div class="dojo-seg" role="group" aria-label="配色" id="themeSel"><button type="button" data-v="auto">自動</button><button type="button" data-v="light">ライト</button><button type="button" data-v="dark">ダーク</button></div></div>
+            <div class="dojo-row"><span class="dojo-lbl" aria-hidden="true"><span class="dojo-ico" data-ico="theme"></span></span><div class="dojo-seg" role="group" aria-label="配色" id="themeSel"><button type="button" data-v="auto">自動</button><button type="button" data-v="light">ライト</button><button type="button" data-v="dark">ダーク</button></div></div>
           </div>
           <div class="dojo-sec"><h3 class="dojo-head">再生</h3>
             <div class="dojo-row"><span class="dojo-lbl">旋律</span><div class="dojo-seg" role="group" aria-label="旋律の音色" id="timbreMel"><button type="button" data-v="piano">ピアノ</button><button type="button" data-v="epiano">エレピ</button><button type="button" data-v="organ">オルガン</button></div></div>
@@ -234,11 +234,11 @@ DojoUI.theme.onChange(()=>{ vfCache.clear(); render(); });
 DojoUI.bindChoice(document.getElementById('themeSel'),{get:DojoUI.theme.get,set:DojoUI.theme.set,onChange:DojoUI.theme.onChange});
 // Language: the mechanism only; the app stays in Japanese for now (D53).
 DojoUI.i18n.init({key:'dojo.reharm.lang.v1',langs:['ja'],fallback:'ja'});
-// ⚙ コード名 (QUEUE T107) between 表示 and 再生の音色, after i18n.init so its labels are Japanese. A new font needs no redraw (CSS); a new dim writing does.
+// ⚙ コード名 (QUEUE T107) between 表示 and 再生の音色, after i18n.init so its labels are Japanese. A new font needs no redraw (CSS); a new dim or maj7 writing (T125) does.
 (function(){ const pop=document.querySelector('#gearMenu .dojo-pop'), sec=DojoUI.chordName.section();
   pop.insertBefore(sec.el, pop.children[1]||null);
-  let dim=DojoUI.chordName.get().dim;
-  DojoUI.chordName.onChange(cn=>{ if(cn.dim===dim) return; dim=cn.dim; render(); }); })();
+  let was=DojoUI.chordName.get();
+  DojoUI.chordName.onChange(cn=>{ if(cn.dim===was.dim && cn.maj===was.maj) return; was=cn; render(); }); })();
 // https only (not file:// nor the page inside Claude)
 DojoUI.registerSW('./sw.js');
 </script>

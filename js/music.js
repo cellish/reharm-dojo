@@ -60,9 +60,11 @@ function droot(name){ const s=parseSpelled(name), d=xposeSpelled(s.li,4,s.alter)
 // Chord names as shown: dim, dim7 and m7(♭5) follow the ⚙ choice (D82; DojoUI.chordName, absent in tests).
 // symText keeps the letters for what is copied out, so the progression text is the same whatever is chosen.
 const chordDim = () => (typeof DojoUI!=="undefined" && DojoUI.chordName) ? DojoUI.chordName.get().dim : "text";
-const symOf = (c, dim) => c && c.root ? droot(c.root) + (dim==="circle" && Q[c.q].circle!=null ? Q[c.q].circle : Q[c.q].show) + (c.bass && rootPc(c.bass)!==rootPc(c.root) ? "/"+droot(c.bass) : "") : "？";
-const sym = c => symOf(c, chordDim());
-const symText = c => symOf(c, "text");
+// How maj7 is written (QUEUE T125, the same ⚙): "maj" (Cmaj7), "M" (CM7) or "tri" (C△7); the core's rule (majSuffix)
+const chordMaj = () => (typeof DojoUI!=="undefined" && DojoUI.chordName && DojoUI.chordName.get().maj) || "maj";
+const symOf = (c, dim, maj) => c && c.root ? droot(c.root) + DojoCore.majSuffix(dim==="circle" && Q[c.q].circle!=null ? Q[c.q].circle : Q[c.q].show, maj) + (c.bass && rootPc(c.bass)!==rootPc(c.root) ? "/"+droot(c.bass) : "") : "？";
+const sym = c => symOf(c, chordDim(), chordMaj());
+const symText = c => symOf(c, "text", "maj");
 // for HTML: the name in the chord-name font, ♭ ♯ ° ø drawn by DojoUI.chordName (D81; escaped by html())
 const symH = c => (typeof DojoUI!=="undefined" && DojoUI.chordName) ? `<span class="dojo-cn">${DojoUI.chordName.html(sym(c))}</span>` : esc(sym(c));
 const bassPc = c => rootPc(c.bass || c.root);

@@ -30,3 +30,17 @@ test("既定(部品なし・文字)は今までと同じ文字列、丸印は di
   assert.equal(run(`sym({root:"B",q:"m7b5",bass:"A"})`), "Bø7/A");
   assert.equal(run(`symText({root:"B",q:"m7b5"})`), "Bm7(♭5)");
 });
+
+// QUEUE T125: the ⚙'s maj7 writing (ui 0.10.0, core 0.16.0's majSuffix)
+test("maj7 の書き方: M・△ では maj7・maj9・m(maj7) だけが変わり、symText(コピー)は変わらない", () => {
+  const before = load(null)(`${ALL}.map(sym)`);
+  for (const [maj, want] of [["M", { maj7: "CM7", maj9: "CM9", mM7: "CmM7" }], ["tri", { maj7: "C△7", maj9: "C△9", mM7: "Cm△7" }]]) {
+    const run = load("text");
+    run(`DojoUI.chordName.set({maj:${JSON.stringify(maj)}}), 0`);
+    const now = run(`${ALL}.map(sym)`), qs = run(`${ALL}.map(c=>c.q)`);
+    now.forEach((s, i) => { if (!(qs[i] in want)) assert.equal(s, before[i], s); else assert.notEqual(s, before[i], s); });
+    for (const [q, name] of Object.entries(want)) assert.equal(run(`sym({root:"C",q:${JSON.stringify(q)}})`), name);
+    assert.equal(run(`sym({root:"Bb",q:"maj7",bass:"D"})`), maj === "M" ? "B♭M7/D" : "B♭△7/D");
+    assert.deepEqual(run(`${ALL}.map(symText)`), before);
+  }
+});
