@@ -61,11 +61,6 @@ test("a modulated stretch is analysed in its own key", () => {
   assert.equal(A(cellAt(0)).roman, "IIm7");      // B♭m7 at the top is II of A♭
 });
 
-test("dominant sevenths are tonic, subdominant and dominant in a blues", () => {
-  load("blues");
-  assert.equal(A(0).fn, "T");
-});
-
 test("transposed songs keep sensible spellings", () => {
   load("tea");
   const names = run(`origUnits().map(sym)`);

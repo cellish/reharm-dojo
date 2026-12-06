@@ -5,7 +5,7 @@
 const SONG_LEVELS = [
   ["入門（I・IV・V）", ["twinkle","joy","jingle","saints"]],
   ["初級（3拍子・アウフタクト）", ["happy","akatombo","amazing","silent"]],
-  ["中級（ブルース・短調・ジャズ）", ["greensleeves","blues","godrest","tea"]],
+  ["中級（短調・ジャズ）", ["greensleeves","godrest","tea"]],
 ];
 const songLabel = s => `${esc(s.name)}（${s.bpb}/4）`;
 function songOptions(){

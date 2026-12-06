@@ -142,12 +142,13 @@ test("the chords leave the root to the bass, except over a slash bass", () => {
 });
 
 // The jazz bass walks (QUEUE D77, T97): the line the author chose on overview/experiments/rh-walk2/ ("C").
-// test/fixtures/walk-c.json holds that page's bass for its five songs (jazz, 100 bpm, original chords, home key).
+// test/fixtures/walk-c.json holds that page's bass for its songs (jazz, 100 bpm, original chords, home key); the blues
+// was taken out with the song (QUEUE T123), the other four are as the page made them.
 const walkFixture = JSON.parse(readFileSync(new URL("test/fixtures/walk-c.json", root), "utf8")).songs;
 const loadHome = (id) => run(`state.harm=false; song=buildSong(${JSON.stringify(id)}); setKey(song.home||song.src||"C"); state.chords=origUnits(); null`);
 const jazzBass = (o) => run(`rangeEvents(${o.from ?? 0},${o.to ?? "state.chords.length"},state.chords,${JSON.stringify(Object.assign({ bpm: 100, style: "jazz", melOn: true }, o.opts))})`);
 
-test("the jazz walk is the one the author chose (the listening page's five songs, note for note)", () => {
+test("the jazz walk is the one the author chose (the listening page's songs, note for note)", () => {
   let n = 0;
   for (const [id, w] of Object.entries(walkFixture)) {
     loadHome(id);
@@ -159,7 +160,7 @@ test("the jazz walk is the one the author chose (the listening page's five songs
     });
     n += got.length;
   }
-  assert.ok(n > 300, `notes ${n}`);
+  assert.ok(n > 250, `notes ${n}`);
 });
 
 test("the walk is made for the whole song: every range, start, tempo and melody switch plays the same notes", () => {

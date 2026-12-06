@@ -103,7 +103,6 @@ function analyze(c, K, next){
   if(!c || !c.root) return {fn:null, kind:"none", roman:"", d:null};
   const mode=K.minor?"minor":"major", other=K.minor?"major":"minor";
   const M=MODES[mode], p=relPc(c,K), d=M.deg[p], roman=romanOf(c,K,next), dom=isDomQ(c.q);
-  if(song.blues && dom && [0,5,7].includes(p)) return {fn:{0:"T",5:"S",7:"D"}[p], kind:"dia", roman, d};
   if(d!=null && DIA_Q[mode][d].includes(c.q)) return {fn:M.fn[d], kind:"dia", roman, d};
   // IV7 is offered as a subdominant (the borrow step's bluesy IV7, minor's Dorian IV7). Without this it would
   // read as subV7 of III in major, or V7 of ♭VII in minor, even when it does not move there.
