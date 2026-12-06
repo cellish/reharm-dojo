@@ -54,11 +54,9 @@ function loadSong(id){
   stop(); state.songId=id; song=buildSong(id);
   state.bpm=songTempo(id);
   if(typeof document!=="undefined" && document.getElementById("bpm")){ $("#bpm").value=state.bpm; $("#bpmOut").textContent=state.bpm; }
-  const want = store.get("rehamo:key:"+id) || song.home || song.origKey || (isMinor()?"A":"C");
-  const kk = KEYS_NOW().find(x=>rootPc(x[0])===rootPc(want)), k = kk?kk[0]:KEYS_NOW()[0][0];
   const isOrig = n => song.origKey && rootPc(n)===rootPc(song.origKey);
   $("#keySel").innerHTML = KEYS_NOW().map(([n])=>`<option value="${n}">${keyName(n)}${isOrig(n)?"（原調）":""}</option>`).join("");
-  $("#keySel").value=k; setKey(k); setGeom();
+  xp.name=null; applyKey();
   const fresh = () => state.harm ? emptyUnits() : origUnits();
   // plans (案): kept per song and mode; saves from before plans existed become the first plan
   const sp=store.get(plansKey(id)), saved=store.get(saveKey(id));
@@ -74,6 +72,26 @@ function loadSong(id){
   state.sel=0; rev={target:null, chain:[]}; store.set("rehamo:last", id);
   hist={undo:[], redo:[], last:JSON.stringify(state.chords)}; histButtons();
   $("#editSong").hidden = !song.custom; render();
+}
+// The key the player chose for this song (or the song's own), as a name of KEYS_NOW.
+function chosenKey(){
+  const want = store.get("rehamo:key:"+state.songId) || song.home || song.origKey || (isMinor()?"A":"C");
+  const kk = KEYS_NOW().find(x=>rootPc(x[0])===rootPc(want));
+  return kk?kk[0]:KEYS_NOW()[0][0];
+}
+// QUEUE T124: while the 入門 tab shows a course, the song is shown, explained and played in C (A minor for a
+// minor song) and the key menu is held there; the chosen key (rehamo:key:<id>) is left as it is and comes
+// back when the tab is left. Returns whether the key changed, so a caller that redraws only the panel can
+// redraw the score too.
+// (guide.js is loaded after this file and is left out of some tools, hence the typeof)
+const courseInC = () => state.tab==="course" && typeof courseAvail==="function" && courseAvail() && !!courseData();
+function applyKey(){
+  const inC = courseInC(), k = inC ? (isMinor()?"A":"C") : chosenKey(), sel=$("#keySel");
+  sel.value=k; sel.disabled=inC;
+  sel.title = inC ? "入門ではハ長調（短調の曲はイ短調）で説明します" : "";
+  if(xp.name===k) return false;
+  stop(); setKey(k); setGeom();
+  return true;
 }
 const tabKey = () => state.harm?"rehamo:tab:h":"rehamo:tab";
 const restoreTab = () => { state.tab = store.get(tabKey()) || (state.harm ? "guide" : "course"); };

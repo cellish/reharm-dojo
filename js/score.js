@@ -157,6 +157,7 @@ function renderPlans(){
 }
 function render(){
   $("#songSel").value=state.songId;
+  applyKey();   // the 入門 tab holds the key at C (T124); any way into or out of the tab ends in a render
   const n=state.chords.length, bpb=song.bpb, nb=song.nbars, bps=barsPerSystem();
   $("#sheet").classList.toggle("narrow", isNarrow());
   const chainSet=new Set(rev.chain.map(e=>e.i));

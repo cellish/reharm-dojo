@@ -553,7 +553,7 @@ function renderInspBody(){
   else if(state.tab==="course") tabContent = courseHtml();
   else tabContent = guideHtml();
   el.innerHTML = tabs + tabContent;
-  el.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{ state.tab=b.dataset.tab; store.set(tabKey(),state.tab); el.scrollTop=0; renderInsp(); });
+  el.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{ state.tab=b.dataset.tab; store.set(tabKey(),state.tab); el.scrollTop=0; if(applyKey()) render(); else renderInsp(); });
   if(el.dataset.sel!==String(i)){ el.scrollTop=0; el.dataset.sel=i; }
   $("#revert").onclick=()=>{ if(state.harm){ const u=state.chords[i]; state.chords[i]={s:u.s,l:u.l,root:null,q:null}; save(); render(); } else { restoreOrig(i); render(); previewSel(); } };
   $("#splitBtn").onclick=()=>{ splitUnit(i); render(); };
