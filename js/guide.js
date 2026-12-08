@@ -760,6 +760,8 @@ function courseHtml(){
   
   let h=`<div class="revbox course">`;
   
+  // every task of the course is done: the button then reads 比べる, not a peek at the answer
+  const allDone = flow.every(s=>{ const ts=stepTasks(s); return ts.every(t=>d.has(t.id)); }) && flow.some(s=>stepTasks(s).length);
   const hasFinalEx = typeof COURSE_FINALS!=="undefined" && COURSE_FINALS[state.songId] && COURSE_FINALS[state.songId][state.genre];
   const gLabel = c && c[state.genre] ? c[state.genre].label : "";
   const viewingThisEx = !!plans.list[plans.cur]?.isExample && plans.list[plans.cur]?.name === `完成例（${gLabel}）`;
@@ -799,8 +801,9 @@ function courseHtml(){
   
   h+=`<div class="cstepbar">
     <ol class="steps gsteps">${flow.map((s,k)=>`<li class="${k+1===step?"on":""}${stepDone(s)?" done":""}"><button data-cs="${k+1}" title="${cStepName(s)}" aria-label="ステップ${k+1}：${cStepName(s)}${stepDone(s)?"（済み）":""}"${k+1===step?' aria-current="step"':""}></button></li>`).join("")}</ol>
-    ${hasFinalEx ? `<button class="btn small${viewingThisEx?" primary":""}" id="cShowFinal" style="flex:none;">${viewingThisEx ? `完成例を表示中` : `完成例を見る`}</button>` : ""}
+    ${hasFinalEx ? `<button class="btn small${viewingThisEx?" primary":""}" id="cShowFinal" style="flex:none;" title="完成例は、お題の★を全部選んだ形です。${allDone?"自分の案と比べられます。":"先に見ると、答えがわかります。"}">${viewingThisEx ? `完成例を表示中` : allDone ? `完成例と比べる` : `完成例を先に見る`}</button>` : ""}
   </div>
+  ${viewingThisEx && c[state.genre].listen ? listenHtml(c[state.genre].listen) : ""}
   <h3 class="gtitle"><small>${isReharm ? c[state.genre].label : "入門"}・ステップ ${step} / ${n}</small>${cStepName(id)}</h3>`;
   if(state.harm && !gridIsOrig()){
     h+=`<p class="hint">入門は、原曲と同じ枠（コードは空）から始めます。いまの案にはコードが入っているので、新しい案で始めます。</p>
@@ -819,6 +822,10 @@ function courseHtml(){
     <button class="btn primary" id="cNext" ${nx?"":"disabled"}>次へ →${nx?`<small>（${esc(nx.label)}）</small>`:""}</button></div>
     </div>`;
   return h;
+}
+// 聴きどころ: a few lines on what to listen for in a 完成例, shown while it is on the sheet (written in the C frame like the tasks)
+function listenHtml(lines){
+  return `<div class="listen"><b>聴きどころ</b><ul>${lines.map(x=>`<li>${glossed(sayText(x))}</li>`).join("")}</ul></div>`;
 }
 // where "次へ" / "前へ" go: the next task of this step, else the next step (its first task, or its last going back)
 function cMove(dir){

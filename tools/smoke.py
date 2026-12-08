@@ -182,6 +182,13 @@ with sync_playwright() as p:
     ev("document.querySelector('[data-hear=\"0\"]').click()")
     if ev("!!play"):
         errs.append("course: pressing 停止 did not stop the sound")
+    # the 完成例 button says it is a peek until every task is done; its 聴きどころ shows while the example is on the sheet
+    ev('state.harm=false; applyHarmUi(); loadSong("twinkle"); setGenre("basic"); state.chords=origUnits(); state.tab="course"; render()')
+    if ev("document.querySelector('#cShowFinal').textContent") != "完成例を先に見る":
+        errs.append("course: the 完成例 button should read 完成例を先に見る before the tasks are done")
+    ev("document.querySelector('#cShowFinal').click()")
+    if not ev("!!document.querySelector('#insp .listen li')"):
+        errs.append("course: the 聴きどころ did not show with the 完成例")
     ev('state.harm=false; applyHarmUi(); loadSong("happy"); state.tab="course"; render()')
     if ev("courseData()") is not None:
         errs.append("course: a song without tasks should have no course")

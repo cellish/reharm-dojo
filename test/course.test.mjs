@@ -78,3 +78,19 @@ for (const [id, name, genre, harm] of courses) {
     }
   });
 }
+
+// the 聴きどころ of a 完成例 may name only chords that the 完成例 really has (the lines are written by hand next to it)
+test("every chord in a 聴きどころ is in that 完成例", () => {
+  let n = 0;
+  for (const id of songs) for (const g of run(`Object.keys(COURSES.${id}).filter(k=>k!=="harm")`)) {
+    const lines = run(`COURSES.${id}.${g}.listen || []`);
+    if (!lines.length) continue;
+    load(id, g, false);
+    const have = run(`COURSE_FINALS.${id}.${g}.map(u=>ckey(u))`);
+    for (const line of lines) for (const m of line.matchAll(/\{c:([^}]+)\}/g)) {
+      n++;
+      assert.ok(have.includes(run(`ckey(parseChord(${JSON.stringify(m[1])}))`)), `${id} ${g}: ${m[1]} is not in the 完成例`);
+    }
+  }
+  assert.ok(n > 0);
+});
