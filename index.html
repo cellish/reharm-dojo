@@ -51,6 +51,15 @@ DojoUI.theme.init({key:'dojo.reharm.theme.v1',bg:{light:'#E9EDF1',dark:'#0F1318'
         </div>
       </span>
     </div>
+    <section class="panel intro" id="intro" aria-labelledby="introTitle" hidden>
+      <div class="introhead"><h2 id="introTitle">キー操作と、ちょっとした使い方</h2><button class="btn small" id="introClose">閉じる</button></div>
+      <ul class="introkeys">
+        <li><kbd>←</kbd> <kbd>→</kbd> で枠を移動、<kbd>スペース</kbd> で再生・停止（再生バーの「どこから」で選んだ所から）。</li>
+        <li>コード名はキー入力もできます（例：<code>Dm7</code> → <kbd>Enter</kbd>）。</li>
+        <li>五線をクリックしても枠を選べます。</li>
+        <li>「置き換え候補」の候補を押すと、その枠に置いて次の枠までを鳴らします。</li>
+      </ul>
+    </section>
     <div class="panel songbar trow">
       <select id="songSel" class="btn" aria-label="曲"></select>
       <select id="keySel" class="btn" aria-label="調"></select>
@@ -70,19 +79,6 @@ DojoUI.theme.init({key:'dojo.reharm.theme.v1',bg:{light:'#E9EDF1',dark:'#0F1318'
       </span>
     </div>
     <textarea class="progbox" id="progBox" rows="5" readonly hidden aria-label="コード進行"></textarea>
-    <section class="panel intro" id="intro" aria-labelledby="introTitle" hidden>
-      <div class="introhead"><h2 id="introTitle">はじめに</h2><button class="btn small" id="introClose">閉じる</button></div>
-      <p class="intromode" id="modeDesc"></p>
-      <ol id="introSteps"></ol>
-      <h3 class="introsub">キー操作と、ちょっとした使い方</h3>
-      <ul class="introkeys">
-        <li><kbd>←</kbd> <kbd>→</kbd> で枠を移動、<kbd>スペース</kbd> で再生・停止（再生バーの「どこから」で選んだ所から）。</li>
-        <li>コード名はキー入力もできます（例：<code>Dm7</code> → <kbd>Enter</kbd>）。</li>
-        <li>五線をクリックしても枠を選べます。</li>
-        <li>「置き換え候補」の候補を押すと、その枠に置いて次の枠までを鳴らします。</li>
-        <li>4和音化・代理・借用など、着地点へ向かう以外の色づけは「置き換え候補」タブで行います。</li>
-      </ul>
-    </section>
   </header>
 
   <div class="panel pbar" id="pbar" role="group" aria-label="再生">

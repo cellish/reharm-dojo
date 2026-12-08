@@ -36,7 +36,7 @@ function verdictMsg(roles,v){
   if(v==="none") return "コードを置くと、音符の色と下の数字で、各音がそのコードの何度になるかがわかります。";
   if(v==="bad") return `骨格の音 ${names(roles.filter(r=>clash(r)&&r.strong&&!r.passing))} がぶつかっています。狙った緊張か、聴いて確かめましょう。`;
   if(v==="ok") return `短い音 ${names(roles.filter(r=>clash(r)&&!r.strong&&!r.passing))} は、通り過ぎる音として聞こえれば問題ありません。`;
-  return "メロディはこのコードによく収まっています。";
+  return "";   // a clean fit is not announced: the score's counts line says it
 }
 // 伴奏付け, with the original shown: one line on how the chord placed in cell i compares with the original.
 // A different chord is often a fine answer, so the comparison is by function in the key of that place.
@@ -70,7 +70,7 @@ function selbarHtml(i){
       ${state.harm?`<button class="btn" id="revert" ${c.root?"":"disabled"}>コードを消す</button>`:`<button class="btn" id="revert" ${isChanged(i)?"":"disabled"}>原曲に戻す</button>`}
     </span>
   </div>
-  <div class="rolerow"><span class="pill ${v}">${VERDICT_TEXT[v]}</span><span class="vmsg">${verdictMsg(roles,v)}</span>${answerNote(i)?`<span class="ansnote">${esc(answerNote(i))}</span>`:""}</div>`;
+  ${v==="good" && !answerNote(i) ? "" : `<div class="rolerow">${v==="good" ? "" : `<span class="pill ${v}">${VERDICT_TEXT[v]}</span><span class="vmsg">${verdictMsg(roles,v)}</span>`}${answerNote(i)?`<span class="ansnote">${esc(answerNote(i))}</span>`:""}</div>`}`;
 }
 function candButton(cd, i, attrs, extra){
   const rs=rolesFor(cd,i), vv=verdict(rs);
@@ -734,6 +734,9 @@ const CEMPTY = { cliche:"この曲には、同じコードが2枠以上続く所
   chrom:"この曲には、入門で使う半音の近づき方に合う所がありません。" };
 const sayText = s => String(s||"").replace(/\{n:([^}]+)\}/g, (m,x)=>droot(x)).replace(/\{c:([^}]+)\}/g, (m,x)=>sym(parseChord(x)));
 const COURSE_PLAY = new Set(["ccmp","corig","orig","all"]);
+// A 聴く button is tagged ("read:0"); while its sound plays it reads 停止 and a second press stops it (playButtons keeps them in step).
+const hearLabel = tag => play && play.tag===tag ? "■ 停止" : "▶ 聴く";
+function playTagged(tag, from, to, chords, mode){ playRange(from, to, chords, mode); if(play){ play.tag=tag; playButtons(); } }
 // apply a pick to a copy of the cells (to sound a clashing example without placing it)
 function applyToCopy(it, i){
   const U=JSON.parse(JSON.stringify(state.chords));
@@ -811,7 +814,7 @@ function courseHtml(){
   if(t) h+=courseTaskHtml(t, i);
   if(id==="prim") h+=fillBtnHtml();   // shown whatever the task's state, so the later steps can start from full cells
   const pv=cMove(-1), nx=cMove(1);
-  h+=`<div class="gbtns"><button class="btn small" id="cStop" ${play&&COURSE_PLAY.has(play.mode)?"":"hidden"}>■ 再生を止める</button><label class="chk" style="font-size:12.5px"><input type="checkbox" id="autoPlayOn" ${state.autoPlay?"checked":""}>変更時に自動再生</label></div>`;
+  h+=`<div class="gbtns"><label class="chk" style="font-size:12.5px"><input type="checkbox" id="autoPlayOn" ${state.autoPlay?"checked":""}>変更時に自動再生</label></div>`;
   h+=`<div class="gnav"><button class="btn" id="cPrev" ${pv?"":"disabled"}>← 前へ${pv?`<small>（${esc(pv.label)}）</small>`:""}</button><span class="sp"></span>
     <button class="btn primary" id="cNext" ${nx?"":"disabled"}>次へ →${nx?`<small>（${esc(nx.label)}）</small>`:""}</button></div>
     </div>`;
@@ -831,13 +834,13 @@ function courseTaskHtml(t, i){
   if(t.step==="read"){
     return `<p class="hint">${glossed("フレーズの終わり方を聴き比べます。楽譜で光っている2か所です。")}</p>
       <div class="cspots">${t.spots.map((s,k)=>`<div class="gitem"><b>${s.bar}小節目</b>
-        <div class="gbtns"><button class="btn small" data-hear="${k}">▶ 聴く</button><button class="btn small" data-end="${k}">こちらが終わった感じ</button></div></div>`).join("")}</div>
+        <div class="gbtns"><button class="btn small" data-hear="${k}" data-playtag="read:${k}">${hearLabel("read:"+k)}</button><button class="btn small" data-end="${k}">こちらが終わった感じ</button></div></div>`).join("")}</div>
       ${done?`<p class="cmsg good">✓ ${glossed(sayText(t.say))}</p>`:cmsgHtml()}`;
   }
   if(t.step==="setup"){
     return `<p class="hint">${glossed(sayText(t.say))}</p>
       <div class="cspots">${(t.spots||[]).map((s,k)=>`<div class="gitem"><b>${s.bar}小節目周辺</b>
-        <div class="gbtns"><button class="btn small" data-hear-setup="${k}">▶ 聴く</button></div></div>`).join("")}</div>
+        <div class="gbtns"><button class="btn small" data-hear-setup="${k}" data-playtag="setup:${k}">${hearLabel("setup:"+k)}</button></div></div>`).join("")}</div>
       <p class="hint">土台を聴いて確かめましょう。</p>`;
   }
   if(t.step==="rhythm") return `<p class="hint">${glossed(sayText(t.say))}</p><p class="hint">入門では、はじめから原曲と同じ枠にしてあります。</p>`;
@@ -847,7 +850,9 @@ function courseTaskHtml(t, i){
   if(ti<0) return `<p class="hint">この枠の区切りが原曲と違うので、このお題はできません。「次へ」で先へ進んでください。</p>`;
   const marks=courseMarks();
   if(!marks.has(i)) return offTaskHtml(t, i);
-  let h=`<p class="hint"><b>${slotName(ti)}</b>：${glossed(sayText(t.say))}</p>`;
+  // the stop button sits where the chord names (candidates, or the placed chord) are, so it is under the eye that just clicked
+  let h=`<p class="hint"><b>${slotName(ti)}</b>：${glossed(sayText(t.say))}</p>
+    <button class="btn small cstop" id="cStop" ${play&&COURSE_PLAY.has(play.mode)?"":"hidden"}>■ 再生を止める</button>`;
   if(done){
     h+=`<p class="cmsg good">✓ このお題は済みました。いまのコード：${symH(state.chords[ti])}</p>${cmsgHtml()}
       <div class="gbtns"><button class="btn small" id="cRedo">このお題をもう一度</button></div>`;
@@ -996,18 +1001,21 @@ function bindCourse(el){
   if(t.step==="setup" || t.step==="rhythm" || t.step==="review") markDone(t.id);
   if(t.step==="setup"){
     el.querySelectorAll("[data-hear-setup]").forEach(b=>b.onclick=()=>{
+      if(play && play.tag==="setup:"+b.dataset.hearSetup) return stop();
       const s=t.spots[+b.dataset.hearSetup], bpb=song.bpb, bar=s.bar-1;
       const b0=Math.max(0, bar-1)*bpb, b1=Math.min(song.nbars, bar+3)*bpb;
       const U=state.chords, from=Math.max(0, U.findIndex(x=>x.s+x.l>b0+1e-6)), to=U.findIndex(x=>x.s>=b1-1e-6);
-      playRange(from, to<0?U.length:to, U, "ccmp");
+      playTagged("setup:"+b.dataset.hearSetup, from, to<0?U.length:to, U, "ccmp");
     });
   }
   if(t.step==="flow" && !flowIssues().length) markDone(t.id);
   if(t.step==="read"){
-    el.querySelectorAll("[data-hear]").forEach(b=>b.onclick=()=>{ const s=t.spots[+b.dataset.hear], ou=origUnits(), e=beatOf(s.bar,s.beat);
+    el.querySelectorAll("[data-hear]").forEach(b=>b.onclick=()=>{
+      if(play && play.tag==="read:"+b.dataset.hear) return stop();
+      const s=t.spots[+b.dataset.hear], ou=origUnits(), e=beatOf(s.bar,s.beat);
       const ph=phrases().find(p=>e>=p.from*song.bpb-1e-6 && e<(p.to+1)*song.bpb-1e-6), a=ph?ph.from*song.bpb:0;
       const from=Math.max(0, ou.findIndex(x=>x.s+x.l>a+1e-6)), to=ou.findIndex(x=>x.s>e+1e-6);
-      playRange(from, to<0?ou.length:to, ou, "corig"); });
+      playTagged("read:"+b.dataset.hear, from, to<0?ou.length:to, ou, "corig"); });
     el.querySelectorAll("[data-end]").forEach(b=>b.onclick=()=>{ const s=t.spots[+b.dataset.end];
       if(s.end){ markDone(t.id); cmsg=null; } else cmsg={kind:"warn", text:"もう一度、2つを聴き比べてみましょう。終わった感じがするのは、どちらでしょう。"};
       renderInsp(); render(); });

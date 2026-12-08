@@ -144,17 +144,9 @@ function applyHarmUi(){
   renderSrcSeg();
   document.body.classList.toggle("harm", state.harm);
   document.querySelectorAll(".modesw button").forEach(b=>b.setAttribute("aria-pressed", String((b.dataset.mode==="harm")===state.harm)));
-  $("#introSteps").innerHTML = (state.harm ? INTRO_HARM : INTRO_REHARM).map(t=>`<li>${t}</li>`).join("");
-  // the mode's one-line description: the first sentence of 使い方 (it used to sit under the title; D80)
-  $("#modeDesc").textContent = state.harm ? "伴奏付け：旋律に合うコードを一から付けて、メロディ音との関係を確かめます。" : "リハモ：コードを置き換えて、メロディ音がそのコードの何度になるかを確かめます。";
 }
-// The "how to use" box under the toolbar. Closing it is remembered (rehamo:intro); where storage is
+// The "how to use" box under the title (key operations only). Closing it is remembered (rehamo:intro); where storage is
 // unavailable, store.get gives null and the box simply shows on every visit.
-const INTRO_REHARM = ["曲を選んで「▶ 再生」で聴きます（「どこから」を「最初から」にすると曲の頭から）。", "楽譜の上のコード名（枠）を押して選びます。",
-  "右の「ガイド」の提案を選ぶと、コードが置き換わって音が鳴ります。音符の色と下の数字で、メロディとの相性がわかります。",
-  `気に入らなければ「元に戻す」（${/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?"⌘Z":"Ctrl+Z"}）。ステップを進めると、手法が少しずつ増えます。`];
-const INTRO_HARM = ["曲を選んで「▶ 再生」で旋律を聴きます（「どこから」を「最初から」にすると曲の頭から）。", "右の「ガイド」のステップ1から、順にコードを決めていきます。",
-  "コードを置くと音符に色が付き、合っているかどうかがわかります。", "全部置けたら「原曲のコードを見る」で見比べます。"];
 // 使い方 reopens the box after it has been closed (without it, a closed box could never be shown again)
 function showIntro(on){ $("#intro").hidden=!on; $("#helpBtn").setAttribute("aria-expanded", String(on)); store.set("rehamo:intro", !on); }
 $("#helpBtn").onclick=()=>showIntro($("#intro").hidden);

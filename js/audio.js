@@ -129,6 +129,7 @@ function playButtons(){
   $("#playBtn").textContent = play ? "■ 停止" : "▶ 再生";
   // the beginner course's playback: a stop button, and the review step's two buttons
   const cs=$("#cStop"); if(cs) cs.hidden = !(play && COURSE_PLAY.has(play.mode));
+  document.querySelectorAll("[data-playtag]").forEach(b=>{ b.textContent = play && play.tag===b.dataset.playtag ? "■ 停止" : "▶ 聴く"; });
   const co=$("#cHearO"), cn=$("#cHearN");
   if(co) co.textContent = play&&play.mode==="orig" ? "■ 停止" : "▶ 原曲を聴く";
   if(cn) cn.textContent = play&&play.mode==="all" ? "■ 停止" : "▶ いまの案を聴く";

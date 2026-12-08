@@ -174,6 +174,14 @@ with sync_playwright() as p:
                 ev("stop()")
                 ev("localStorage.removeItem(ctaskKey()); localStorage.removeItem(cstepKey()); for(const k in cmem) delete cmem[k]")
                 ev('$("#resetYes").click()')
+    # a 聴く button becomes 停止 while its own sound plays, and a second press stops it
+    ev('state.harm=false; applyHarmUi(); loadSong("twinkle"); setGenre("basic"); state.chords=origUnits(); state.tab="course"; goCStep(1); render()')
+    ev("document.querySelector('[data-hear=\"0\"]').click()")
+    if ev("document.querySelector('[data-playtag=\"read:0\"]').textContent") != "■ 停止":
+        errs.append("course: 聴く did not turn into 停止 while playing")
+    ev("document.querySelector('[data-hear=\"0\"]').click()")
+    if ev("!!play"):
+        errs.append("course: pressing 停止 did not stop the sound")
     ev('state.harm=false; applyHarmUi(); loadSong("happy"); state.tab="course"; render()')
     if ev("courseData()") is not None:
         errs.append("course: a song without tasks should have no course")
