@@ -79,6 +79,131 @@ for (const [id, name, genre, harm] of courses) {
   });
 }
 
+const finalsOf = () => run("Object.entries(COURSE_FINALS).flatMap(([id,o])=>Object.keys(o).map(g=>[id,g]))");
+
+// a 完成例 is opened as a plan, so it must tile the song like any plan and pass the same check as the learner's chords
+test("every 完成例 fills the song bar by bar and has no ✕ on the skeleton notes", () => {
+  for (const [id, g] of finalsOf()) {
+    load(id, g, false);
+    run(`state.chords=JSON.parse(JSON.stringify(COURSE_FINALS.${id}.${g})); null`);
+    const us = run("state.chords"), bpb = run("song.bpb"), end = run("(u=>u.s+u.l)(song.orig[song.orig.length-1])");
+    let at = us[0].s;
+    assert.equal(at, run("song.orig[0].s"), `${id} ${g}: starts at beat ${at}`);
+    for (const u of us) {
+      assert.equal(u.s, at, `${id} ${g}: gap or overlap at beat ${at}`);
+      assert.ok(Math.floor(u.s / bpb) === Math.floor((u.s + u.l - 1e-6) / bpb), `${id} ${g}: the cell at beat ${u.s} crosses a bar line`);
+      at = u.s + u.l;
+    }
+    assert.equal(at, end, `${id} ${g}: ends at beat ${at}`);
+    const bad = run("state.chords.map((u,i)=>verdict(rolesFor(u,i))==='bad'?sym(u)+'@'+u.s:null).filter(Boolean)");
+    assert.deepEqual(bad, [], `${id} ${g}`);
+  }
+});
+
+// the genres start from the 入門 完成例 (docs/DESIGN.md 6.), kept as a copy in BASIC_FOUNDATION
+test("each genre's foundation is that song's 入門 完成例", () => {
+  for (const id of run("Object.keys(BASIC_FOUNDATION)")) assert.deepEqual(run(`BASIC_FOUNDATION.${id}`), run(`COURSE_FINALS.${id}.basic`), id);
+});
+
+// A chord named in a task's text has to be one the learner can find: on the page when the task comes up
+// (or in the foundation before the genre's adjustments, which the 土台の調整 step talks about), among its picks,
+// or in the 完成例. The same holds for the course description.
+// Known mismatches waiting for their plan item; each must still fail, so the list cannot go stale.
+const KNOWN_TEXT = { "joy jazz r1 Db7": "G1: the ending is a backdoor (Fm7–B♭7–Cmaj9), not a tritone substitute" };
+test("every chord named in a task or course description can be found", () => {
+  vm.runInContext("var render = () => {}; save = () => {};", ctx);
+  const keyOf = c => run(`(p=>p&&(ckey(p)+"/"+(p.bass||"")))(parseChord(${JSON.stringify(c)}))`);
+  const keys = us => us.map(u => run(`ckey(${JSON.stringify(u)})`) + "/" + (u.bass || ""));
+  const missing = [];
+  for (const [id, name, genre, harm] of courses) {
+    load(id, genre, harm);
+    const fin = harm ? [] : keys(run(`(COURSE_FINALS.${id}||{}).${name}||[]`)).concat(keys(run(`BASIC_FOUNDATION.${id}||[]`)));
+    const check = (where, text, have) => {
+      for (const m of (text || "").matchAll(/\{c:([^}]+)\}/g)) {
+        const k = keyOf(m[1]);
+        assert.ok(k, `${id} ${name} ${where}: cannot read ${m[1]}`);
+        if (!have.includes(k)) missing.push(`${id} ${name} ${where} ${m[1]}`);
+      }
+    };
+    if (!harm) check("desc", run(`COURSES.${id}.${name}.desc`), keys(run("state.chords")).concat(fin));
+    for (const step of run("CFLOW()")) for (const t of tasksOf(id, name).filter(x => x.step === step)) {
+      check(t.id, t.say, keys(run("state.chords")).concat(fin, (t.picks || []).flatMap(p => p.c.split(">").map(keyOf))));
+      if (t.spots || !t.picks || t.needCliche4) continue;
+      const i = run(`taskCell(${sel(id, name, t.id)})`);
+      run(`(()=>{ const r=resolvePicks(${sel(id, name, t.id)}, ${i}).find(r=>r.p.best); applyItem(${i}, r.it); })()`);
+    }
+  }
+  assert.deepEqual(missing.filter(m => !KNOWN_TEXT[m]), []);
+  for (const k of Object.keys(KNOWN_TEXT)) assert.ok(missing.includes(k), `${k} is fixed; take it off KNOWN_TEXT`);
+});
+
+// The 特徴の型 of docs/DESIGN.md 6.: each must show up in the 完成例 of two or more songs of that genre, so that
+// it reads as the genre's sound and not one song's. The finders work in the C frame on root pitch classes
+// (0 = tonic) and look at neighbouring cells only.
+const dom = q => /^(7|9|13)/.test(q), triad = q => q === "" || q === "m";
+const seq = (us, f) => us.some((u, i) => f(u, us[i + 1] || {}, us[i + 2] || {}, us[i + 3] || {}));
+const twoFive = (a, b) => /^m(7|9|11)$/.test(a.q) && dom(b.q) && (a.p + 5) % 12 === b.p;
+const TRAITS = {
+  jpop: {
+    "add9・sus4": us => us.some(u => /add9|sus4/.test(u.q)),
+    "IV/V": us => us.some(u => u.p === 5 && u.b === 7),
+    // 王道 IV–V–IIIm–VIm, 小室 VIm–IV–V–I, カノン I–V–VIm–IIIm
+    "定番進行": us => seq(us, (a, b, c, d) => [[5, 7, 4, 9], [9, 5, 7, 0], [0, 7, 9, 4]].some(r => [a, b, c, d].every((u, k) => u.p === r[k]))),
+  },
+  jazz: {
+    "9th・13th": us => us.some(u => /9|13/.test(u.q) && !/add9/.test(u.q)),
+    "II–V": us => seq(us, twoFive),
+    "裏コード": us => seq(us, (a, b) => dom(a.q) && (a.p + 11) % 12 === b.p),
+    "バックドア": us => seq(us, (a, b) => a.p === 10 && dom(a.q) && b.p === 0),
+    "短調の IIø–V": us => seq(us, (a, b) => a.q === "m7b5" && dom(b.q) && (a.p + 5) % 12 === b.p),
+  },
+  bossa: {
+    "maj7・6": us => us.some(u => /^(maj7|maj9|6|m6)$/.test(u.q)),
+    "クリシェ": us => seq(us, (a, b, c) => a.p === b.p && b.p === c.p && a.q !== b.q && b.q !== c.q),
+    "主音ペダル": us => us.some(u => u.b === 0 && u.p !== 0),
+    "II–V": us => seq(us, twoFive),
+    "IVm6 → I": us => seq(us, (a, b) => a.p === 5 && a.q === "m6" && b.p === 0),
+  },
+  neosoul: {
+    "maj9・m9・sus4": us => us.some(u => /maj9|m9|sus4/.test(u.q)),
+    "♭IIImaj7": us => us.some(u => u.p === 3 && /^maj/.test(u.q)),
+    "♭VImaj7": us => us.some(u => u.p === 8 && /^maj/.test(u.q)),
+    "♭VII7": us => us.some(u => u.p === 10 && dom(u.q)),
+  },
+  country: {
+    "三和音・6th": us => us.filter(u => triad(u.q) || u.q === "6").length * 2 >= us.length && us.some(u => u.q === "6"),
+    "V/V": us => seq(us, (a, b) => a.p === 2 && dom(a.q) && b.p === 7),
+    "アーメン終止": us => { const [a, b] = us.slice(-2); return a.p === 5 && !/^m/.test(a.q) && a.b === null && b.p === 0; },
+  },
+  rock: {
+    "三和音": us => us.filter(u => triad(u.q)).length * 2 >= us.length,
+    "♭VII → I": us => seq(us, (a, b) => a.p === 10 && b.p === 0),
+    "♭VI–♭VII–I": us => seq(us, (a, b, c) => a.p === 8 && b.p === 10 && c.p === 0),
+    "♭III–IV": us => seq(us, (a, b) => a.p === 3 && b.p === 5),
+  },
+};
+// types still short of two songs; each names what is meant to fill it, and must still be short
+const KNOWN_GAPS = {
+  "jpop 定番進行": "G2 (twinkle, joy, amazing)",
+  "jazz 短調の IIø–V": "G4 (greensleeves bar 13)",
+  "neosoul ♭IIImaj7": "G1 (joy bar 12)",
+  "rock ♭VII → I": "PLAN 未決 (only twinkle has it)",
+  "rock ♭VI–♭VII–I": "PLAN 未決 (only twinkle has it)",
+  "rock ♭III–IV": "PLAN 未決 (only twinkle has it)",
+};
+test("every 特徴の型 of a genre is in the 完成例 of two or more songs", () => {
+  const fin = run(`Object.fromEntries(Object.entries(COURSE_FINALS).map(([id,o])=>[id,Object.fromEntries(Object.entries(o)
+    .map(([g,us])=>[g,us.map(u=>({p:rootPc(u.root),q:u.q,b:u.bass?rootPc(u.bass):null}))]))]))`);
+  const short = [];
+  for (const [g, ts] of Object.entries(TRAITS)) {
+    const ids = Object.keys(fin).filter(id => fin[id][g]);
+    assert.ok(ids.length >= 2, `${g}: only ${ids.length} song`);
+    for (const [t, has] of Object.entries(ts)) if (ids.filter(id => has(fin[id][g])).length < 2) short.push(`${g} ${t}`);
+  }
+  assert.deepEqual(short.filter(s => !KNOWN_GAPS[s]), []);
+  for (const k of Object.keys(KNOWN_GAPS)) assert.ok(short.includes(k), `${k} is in two songs now; take it off KNOWN_GAPS`);
+});
+
 // the 聴きどころ of a 完成例 may name only chords that the 完成例 really has (the lines are written by hand next to it)
 test("every chord in a 聴きどころ is in that 完成例", () => {
   let n = 0;
