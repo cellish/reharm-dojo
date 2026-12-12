@@ -22,7 +22,7 @@ os:                  # 対応 / 一部制限 / 非対応 / 未確認
 - コード名を共通の部品 `DojoUI.chordName`（ui 0.9.0、core 0.15.0）で描くようにした（T107。`dev` のみ）。⚙の「コード名」で字体（既定 Barlow Condensed + Leland Text の ♭・♯、MuseJazz Text、Finale Jazz）と dim の書き方（既定は Cdim7・Bm7(♭5)、丸印 C°7・Bø7）を選ぶ。保存は `dojo.reharm.chordname.v1`（既定のままなら書かない）。「コード進行をコピー」は丸印を選んでも文字の書き方のまま。フォントは同梱（オフラインでも出る）。⚙に「maj7 の書き方」(Cmaj7・CM7・C△7。T125、ui 0.10.0・core 0.16.0。コピーは maj7 のまま)
 - 保存・配色・PWA を道場シリーズの UI 基盤 `DojoUI`(dojo-shared ui 0.2.0)に載せ替えた(T70。`dev` のみ)。保存のキーと文字列は前と同じ(`tools/storage-check.py`)。見出しの右に「配色」、manifest・アイコン(D67 で選んだ案。T80)・sw.js(オフラインで開けて音も鳴る)
 - 自分の曲を削除すると、その曲の保存(コード・案・調・コースの進み)も消す(QUEUE T85、2026-12-04)
-- 伴奏と再生を共有部品に(QUEUE T91、2026-12-05。`dev` のみ): 7スタイルを伴奏の型(core 0.14.0 の `expandPattern`・`patternNotes`。全曲×7スタイル×2調の 80,384 音が前と同じ、`tools/playback-compare.mjs`)、再生を audio 0.5.0 の時計 `player.clock` に。1回目の時刻は前と同じで、**くり返しの継ぎ目の間(前は 64〜155 ms)が無くなった**(`tools/clock-timing.mjs`)。作者の耳では未確認
+- 伴奏と再生を共有部品に(QUEUE T91、2026-12-05。`dev` のみ): 7スタイルを伴奏の型(core 0.14.0 の `expandPattern`・`patternNotes`。全曲×7スタイル×2調の 80,384 音が前と同じ、`tools/playback-compare.mjs`)、再生を audio 0.8.1 の時計 `player.clock` に。1回目の時刻は前と同じで、**くり返しの継ぎ目の間(前は 64〜155 ms)が無くなった**(`tools/clock-timing.mjs`)。作者の耳では未確認
 - ジャズの伴奏のベースを、作者が聴き比べで選んだウォーキングにした(QUEUE D77・T97、2026-12-05。`dev` のみ。その前の T96 の2ビートは置き換えた): 1拍ごとの4分音符で、コードの頭はルート、最後の拍は次のルートへ半音・全音で入る音、間はコードの構成音、前の音に近い高さ(B1〜F3)、最後のコードはルートを伸ばす。線は曲全体で一度に作り(`jazzWalk`・`walkLine`、動的計画法、乱数なし)、途中からの再生・くり返し・テンポを変えても同じ音。聴き比べのページ `overview/experiments/rh-walk2/` の C と5曲で同じ音(`test/fixtures/walk-c.json`)。ジャズ以外の6スタイルは変わらない(`tools/playback-compare.mjs --except jazz`)。`playback-golden.json` はジャズのベースだけ作り直した。作者の耳では未確認
 - 曲の終わり方(QUEUE D78・T98、2026-12-05。`dev` のみ): くり返しがオフで、範囲が曲の最後のコードまで届くとき、7スタイルとも最後のコードを頭に1回だけ鳴らして終わりまで伸ばす(その後の刻みなし)。和音は3度から上へ4音の厚い形(C は E3 G3 C4 E4)で少し強く、旋律の最後の音とベースも伸ばす。リタルダンドなし。くり返し・途中までの範囲・最後のコードの途中からの再生は今のまま(`rangeEvents` の `ending`、`playRange` がくり返しでないときに渡す)。最後のコードより前の音は変わらない(`tools/playback-compare.mjs --ending`)。作者の耳では未確認
 - 上部と再生バーを作り直した(QUEUE D68・D79 案A・D80・T101、2026-12-05。`dev` のみ): タイトルとモードが左、使い方と⚙(配色)が右。曲の行に「⋯」(コード進行をコピー・この曲を編集・すべて原曲に戻す)。曲の行の下に、スクロールしても見える再生バー(▶ 再生・どこから・原曲 | いまの案・伴奏・テンポ・くり返す・音量。390px では伴奏から後ろが ⋯ の中)。選んだ枠のバーから ▶ と聴き比べを外した。説明の文は D80 の一覧のとおり省く・移す(キー操作は使い方の箱へ)。保存のキーと文字列は前と同じ(`tools/storage-check.py`)、再生の音の列も同じ(`tools/playback-compare.mjs`)。作者が見て確認済み(2026-12-05)
@@ -41,7 +41,7 @@ os:                  # 対応 / 一部制限 / 非対応 / 未確認
 - 楽譜の描画: 共通化済み(dojo-shared engrave 0.1.0 の `DojoEngrave`。楽譜データへの変換と重ね描きはアプリ)
 - コード・旋律の判定(`js/theory.js`): 旋律音の役割は書法コアの `roleOf`。ぶつかりの判定・調と機能・提案は独自実装
 - コード名の読み取り・表示(`js/music.js`): 書法コア core 0.14.0 の `chord.js`(移調は独自実装)
-- 音の再生: 共通化済み(dojo-shared audio 0.5.0 の `DojoAudio` と再生の時計 `player.clock`。音の列は `js/playback.js`)。保存・配色・sw.js も共通化済み(ui の `DojoUI`。日本語のみ)
+- 音の再生: 共通化済み(dojo-shared audio 0.8.1 の `DojoAudio` と再生の時計 `player.clock`。音の列は `js/playback.js`)。保存・配色・sw.js も共通化済み(ui の `DojoUI`。日本語のみ)
 - 伴奏スタイル(`js/playback.js` の `STYLES` 7種): 型のデータ `RH_PATTERNS` と書法コアの `expandPattern`・`patternNotes`(core 0.14.0、QUEUE T91)。名札の音(ベースの線・ボイシング)は RH の `rhResolve`
 ## OS / ブラウザ対応状況
 - macOS: Chrome 対応(`tools/smoke.py` が利用者の環境で通った。幅 1280px と 480px の表示を確認。2026-11 確認) / Safari 未確認

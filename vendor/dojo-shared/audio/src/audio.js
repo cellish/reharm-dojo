@@ -18,10 +18,10 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (D) {
   'use strict';
 
-  const VERSION = '0.5.0';
+  const VERSION = '0.8.1';
   const DEFAULTS = {
     base: '',                          // URL of the audio/ directory, ending in '/' (e.g. 'vendor/dojo-shared/audio/')
-    sf2: 'assets/dojo-basic-1.sf2',    // relative to base; numbered: see audio/docs/DESIGN.md 2.5
+    sf2: 'assets/dojo-basic-2.sf2',    // relative to base; numbered: see audio/docs/DESIGN.md 2.5
     extra: null,                       // optional second SoundFont (slot 1), relative to base
     wasm: 'assets/synth-1.wasm',
     worklet: 'src/worklet.js',
@@ -92,6 +92,12 @@
     const router = D.createRouter();   // synthesised parts (slot 2) go to synthEng, the rest to engine
     let timer = null, unlocking = null, loadedResolve, reqId = 1;
     const waiting = new Map();   // worklet request id -> {resolve, reject}
+    // Keyboard notes (noteOn) by id -> the engine that started them. A note pressed while the SoundFont loads
+    // starts on the oscillators; if the switch comes before its noteOff, that note-off must still reach the
+    // oscillators, or the note rings on (QUEUE T130). Scheduled notes need no such book: schedule() sends a
+    // note's on and off together, to one engine.
+    const keyEngine = new Map();
+    const engineOf = (ch) => (router.isSynth(ch) ? synthEng : engine);
     const player = { state: 'idle', reason: null, onstate: null };
     player.loaded = new Promise((res) => { loadedResolve = res; });
 
@@ -220,9 +226,18 @@
       needCtx();
       const r = planner.noteOn(midi, opt || {}, ctx.currentTime);
       send(r.msgs);
+      const on = r.msgs[r.msgs.length - 1];
+      keyEngine.set(r.id, engineOf(on[2]));
       return r.id;
     };
-    player.noteOff = function (id) { if (planner) send(planner.noteOff(id, ctx.currentTime)); };
+    player.noteOff = function (id) {
+      if (!planner) return;
+      const msgs = planner.noteOff(id, ctx.currentTime), was = keyEngine.get(id);
+      keyEngine.delete(id);
+      send(msgs);
+      // started on another engine (the oscillators, before the SoundFont took over): stop it there too
+      if (msgs.length && was && was !== engineOf(msgs[0][2])) was.post(msgs);
+    };
     /* stop(part?, {hard}): drop queued notes and silence a part, or everything. */
     player.stop = function (part, opt) {
       if (!planner) return;
@@ -271,7 +286,7 @@
       clearInterval(timer); timer = null;
       listeners.forEach((c) => c());
       if (ctx) ctx.close();
-      ctx = null; planner = null; engine = null; node = null;
+      ctx = null; planner = null; engine = null; node = null; keyEngine.clear();
       setState('idle');
     };
     return player;

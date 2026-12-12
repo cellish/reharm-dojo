@@ -75,6 +75,10 @@
     let cursor = 0;                   // τ up to which notes have been handed over
     let pausedTau = null;
     let stoppedTau = null;            // where stop() left the position
+    let holdTau = null;               // hold(): notes up to here are handed over, the position stops here
+    // beats: the held beat's own notes belong to the window before the hold. Wider than core's expandPattern
+    // tolerance (1e-6), which leaves out a hit that close to a window's end (audio 0.6.1)
+    const HOLD_EPS = 1e-4;
     let nextSeam = 0;                 // the next loop pass to announce (1, 2, …)
     let endSent = false;
 
@@ -105,6 +109,7 @@
     function advance(upTo, now) {
       const out = [];
       if (end != null && !loop) upTo = Math.min(upTo, end);
+      if (holdTau != null) upTo = Math.min(upTo, holdTau + HOLD_EPS);
       while (cursor < upTo - EPS) {
         const k = passOf(cursor);
         let stop = upTo;
@@ -137,6 +142,7 @@
        * count-in at -4). Notes: [{time, beat, pass, dur, midi, vel, part, cents?}], time in seconds. */
       start(beat, now) {
         check(Number.isFinite(beat), 'start needs a beat');
+        holdTau = null;
         if (loop) check(beat < loop.end - EPS, 'start must be before loop.end');
         pausedTau = null;
         return begin(beat, now);
@@ -152,7 +158,8 @@
           events.push({ type: 'loop', pass: nextSeam, time: t });
           nextSeam++;
         }
-        if (end != null && !loop && !endSent && now >= timeOf(end)) {
+        // not while holding: the held beat is where play stands until release()
+        if (end != null && !loop && !endSent && holdTau == null && now >= timeOf(end)) {
           endSent = true; state = 'ended';
           events.push({ type: 'end', time: timeOf(end) });
         }
@@ -161,7 +168,7 @@
       /* pause(now) → the piece's beat where it paused. The caller silences what was handed over. */
       pause(now) {
         if (state !== 'playing') return pausedTau == null ? null : pieceOf(pausedTau);
-        pausedTau = Math.max(anchors[0].tau, Math.min(cursor, tauAt(now)));
+        pausedTau = Math.max(anchors[0].tau, Math.min(cursor, tauAt(now), holdTau == null ? Infinity : holdTau));
         state = 'paused';
         return pieceOf(pausedTau);
       },
@@ -182,6 +189,24 @@
         state = 'stopped'; pausedTau = null;
       },
       /* setTempo(bpm): takes effect from what has not been handed over yet (at most `horizon` ahead). */
+      /* hold(beat): a game that waits at a line (VO's practice mode). Notes up to the piece's `beat` (its own
+       * notes included) are still handed over and ring; the position stops at `beat` until release(). */
+      hold(beat) {
+        check(Number.isFinite(beat), 'hold needs a beat');
+        check(state === 'playing' || state === 'paused', 'hold while playing');
+        holdTau = tauOfPass(passOf(cursor), beat);   // in the pass being handed over
+      },
+      /* release(now): go on from the held beat. If the clock had reached it, the beat after it comes one
+       * beat after `now` (the hold took that long); if not, nothing moves. */
+      release(now) {
+        if (holdTau == null) return;
+        if (state === 'playing' && now > timeOf(holdTau)) {
+          anchors = anchors.filter((a) => a.tau < holdTau - EPS);
+          anchors.push({ tau: holdTau, time: now, bpm });
+        }
+        holdTau = null;
+      },
+      get holding() { return holdTau != null; },
       setTempo(newBpm) {
         check(newBpm > 0, 'bpm must be a positive number');
         bpm = newBpm;
@@ -193,6 +218,7 @@
       position(time) {
         if (!anchors.length) return { beat: null, pass: 0, state };
         if (state === 'paused') return { beat: pieceOf(pausedTau), pass: passOf(pausedTau), state };
+        if (holdTau != null && state === 'playing') { const tau = Math.min(holdTau, tauAt(time)); return { beat: pieceOf(tau), pass: passOf(tau), state }; }
         if (state === 'stopped' && stoppedTau != null) return { beat: pieceOf(stoppedTau), pass: passOf(stoppedTau), state };
         let tau = tauAt(time);
         if (end != null && !loop) tau = Math.min(tau, end);
@@ -253,6 +279,9 @@
       seek(beat) { silence(); hand(tr.seek(beat, player.now())); run(); return this; },
       stop() { tr.stop(player.now()); halt(); silence(); },
       setTempo(bpm) { tr.setTempo(bpm); },
+      hold(beat) { tr.hold(beat); },
+      release() { tr.release(player.now()); if (tr.state === 'playing') tick(); },
+      get holding() { return tr.holding; },
       /* position({heard}) → {beat, pass, state}. heard: subtract the output latency (what is heard now). */
       position(opt) { return tr.position(player.now() - (opt && opt.heard ? player.latency() : 0)); },
       timeOf(beat, pass) { return tr.timeOf(beat, pass); },
