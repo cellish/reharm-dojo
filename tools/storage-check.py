@@ -13,6 +13,11 @@ key, the user's song). The user's songs include one typed before core 0.6.0, who
 compares the strings. With --old it opens the current app's saves in the older checkout: it must load
 them without errors and leave them as they are (D25).
   git worktree add /tmp/rh-old a78f9a0   (then git worktree remove)
+
+test/fixtures/storage/from-main.json is the saves the published version (main 4b28560, 2026-12) left after
+the same steps on the 'full' state, and what dev must read from them (D25, QUEUE T140). The only change
+allowed is the one-time "dim" -> "dim7" migration of an old user song. Make it again with
+  (extract main with git archive) uv run --with playwright python tools/storage-check.py --make-main DIR
 """
 import functools, http.server, json, os, socketserver, sys, threading
 
@@ -60,6 +65,10 @@ def serve(directory):
     return s
 
 
+def url0(s):
+    return f'http://127.0.0.1:{s.server_address[1]}/'
+
+
 def snap(pg):
     return pg.evaluate("() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('rehamo:')).sort().map((k) => [k, localStorage.getItem(k)]))")
 
@@ -88,7 +97,19 @@ def main():
     from playwright.sync_api import sync_playwright
     args = sys.argv[1:]
     make = args[args.index('--make') + 1] if '--make' in args else None
+    make_main = args[args.index('--make-main') + 1] if '--make-main' in args else None
     old = args[args.index('--old') + 1] if '--old' in args else None
+    if make_main:   # run the published version, then record what the current app reads from its saves
+        pub, mine = serve(make_main), serve(ROOT)
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            got, errs = run(b, url0(pub), CASES['full'])
+            back, errs2 = run(b, url0(mine), got['saved'], steps=False)
+            b.close()
+        with open(os.path.join(FIX, 'from-main.json'), 'w', encoding='utf-8') as f:
+            json.dump({'storage': got['saved'], 'loaded': back['loaded']}, f, ensure_ascii=False, indent=1)
+        print('made from-main', errs, errs2)
+        return
     here = serve(make or ROOT)
     other = serve(old) if old else None
     url = lambda s: f'http://127.0.0.1:{s.server_address[1]}/'
@@ -113,6 +134,13 @@ def main():
                 if back['loaded'] != got['saved']: diffs.append('old version changed the saves on load')
             bad += bool(diffs)
             print(('ok   ' if not diffs else 'FAIL ') + name + ('' if not diffs else '  ' + ', '.join(diffs)))
+        fm = os.path.join(FIX, 'from-main.json')
+        if not make and os.path.exists(fm):
+            want = json.load(open(fm, encoding='utf-8'))
+            got, errs = run(b, url(here), want['storage'], steps=False)
+            diffs = (['loaded'] if got['loaded'] != want['loaded'] else []) + (['page errors: ' + '; '.join(errs)] if errs else [])
+            bad += bool(diffs)
+            print(('ok   ' if not diffs else 'FAIL ') + 'from-main' + ('' if not diffs else '  ' + ', '.join(diffs)))
         b.close()
     sys.exit(1 if bad else 0)
 
