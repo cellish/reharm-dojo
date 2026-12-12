@@ -26,7 +26,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
   'use strict';
 
-  const version = '0.10.0';
+  const version = '0.12.0';
 
   // the sets (D81) and what each needs loaded before its glyphs replace the plain characters
   const FONTS = [
@@ -216,7 +216,7 @@
     const UI = root.DojoUI || {};
     const I = UI.i18n;
     const tr = (ja, en) => (I && I.tr ? I.tr(ja, en) : ja);
-    const el = d.createElement('div'); el.className = 'dojo-sec';
+    const el = d.createElement('div'); el.className = 'dojo-sec'; el.dataset.fold = 'chordname';   // the id menu.fold() keeps its open/closed choice under (ui 0.11.0)
     const head = d.createElement('h3'); head.className = 'dojo-head';
     if (o.heading !== false) el.appendChild(head);
     const font = UI.menu.choice({ doc: d, kind: 'seg', options: FONTS.map((f) => ({ v: f.v })) });
