@@ -23,7 +23,7 @@
 
 ## 著作権・ライセンス
 
-ライセンスは `LICENSE`、同梱している他者の著作物（VexFlow・楽譜フォント・書体）と収録曲の権利の状態は `THIRD_PARTY_NOTICES.md` を参照してください。音は共通の音源（SoundFont のピアノ・エレピ・ベース。読み込めないときは発振器）で鳴らします。
+ライセンスは `LICENSE`、同梱している他者の著作物（VexFlow・楽譜フォント・書体・音源の TinySoundFont と GeneralUser GS）と収録曲の権利の状態は `THIRD_PARTY_NOTICES.md` を参照してください。音は共通の音源（SoundFont のピアノ・エレピ・ベース。読み込めないときは発振器）で鳴らします。
 
 ## ファイル構成
 
@@ -42,8 +42,10 @@
 - `js/app.js`：曲のメニュー、曲の入力、キー操作
 - `vendor/`：道場シリーズの共有部品のコピー（書法コア・浄書の部品（VexFlow を含む）・音源）と、VexFlow・Bravura・Academico のライセンス文
 - `LICENSE`、`THIRD_PARTY_NOTICES.md`：このアプリの著作権表示と、他者の著作物の一覧
-- `test/`：理論部分とコースのお題のテスト（`node --test`）
+- `test/`：理論・コースのお題・保存・再生の音の列のテスト（`node --test`）
 - `tools/single-file.py`：1つの HTML にまとめる道具（VexFlow は CDN から読み込む形になります）
+- `tools/storage-check.py`：保存のデータの読み書きが変わらないことの確認（Playwright が必要）
+- `tools/playback-compare.mjs`・`tools/clock-timing.mjs`：再生の音の列と時計の確認
 - `tools/smoke.py`：ブラウザで全曲・全ステップを開いて試す確認（Playwright が必要）
 - `CLAUDE.md`：Claude で作業するときの手引き
 - `STATUS.md`、`PLAN.md`、`docs/DESIGN.md`：現状、未完了の作業、設計の決定
